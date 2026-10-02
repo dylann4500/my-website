@@ -323,7 +323,7 @@ export function WritingEditor() {
             <button type="button" onClick={createArticle}>+ new</button>
           </div>
           <p className="writing-privacy-note">
-            Only ready pieces appear on /writing, which is linked in your site navigation.
+            Only ready pieces appear on /writing. Share a direct link to let someone read them.
           </p>
           <nav aria-label="Writing drafts">
             {articles.map((article) => (
