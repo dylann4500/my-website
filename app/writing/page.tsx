@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/SiteShell";
 import { WritingList } from "@/components/SiteSections";
-import { getPublishedWritingSummaries } from "@/lib/writing-server";
+import { getPublicWritingSummaries } from "@/lib/writing-server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function WritingPage() {
-  const articles = await getPublishedWritingSummaries();
+  const articles = await getPublicWritingSummaries();
   return (
     <SiteShell active="writing" heading="writing">
       <WritingList articles={articles} />

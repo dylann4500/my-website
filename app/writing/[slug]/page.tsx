@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/SiteShell";
 import { WritingArticleView } from "@/components/WritingArticleView";
 import { plainText } from "@/lib/rich-text";
-import { getPublishedWritingArticle } from "@/lib/writing-server";
+import { getVisibleWritingArticle } from "@/lib/writing-server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const article = await getPublishedWritingArticle((await params).slug);
+  const article = await getVisibleWritingArticle((await params).slug);
   if (!article) return { title: "Not found", robots: { index: false, follow: false } };
   const firstParagraph = article.blocks.find((block) => block.type === "paragraph" && block.text.trim());
   const description = (firstParagraph && plainText(firstParagraph.text).slice(0, 155))
@@ -20,6 +20,7 @@ export async function generateMetadata({
   return {
     title: article.title || "Untitled",
     description,
+    robots: article.visibility === "unlisted" ? { index: false, follow: false } : undefined,
     openGraph: { title: article.title || "Untitled", description, images: [] },
     twitter: { card: "summary", title: article.title || "Untitled", description, images: [] },
   };
@@ -30,7 +31,7 @@ export default async function WritingArticlePage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const article = await getPublishedWritingArticle((await params).slug);
+  const article = await getVisibleWritingArticle((await params).slug);
   if (!article) notFound();
   return (
     <SiteShell backHref="/writing">

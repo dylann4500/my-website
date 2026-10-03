@@ -659,8 +659,8 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
 
           <EditorSection title="writing">
             <p className="section-note">
-              Pieces marked ready in the writing editor are listed on /writing,
-              which is linked in your site navigation. Drafts stay private.
+              Public pieces are listed on /writing. Unlisted pieces are available
+              by direct link, while private pieces stay inaccessible.
             </p>
             <a className="tiny-button writing-editor-link" href="/edit/writing">
               open writing editor →
@@ -919,7 +919,7 @@ function PreviewPage({
   if (page === "videos") return <VideosSection videos={content.videos} />;
   if (page === "gallery") return <GalleryViewer photos={content.photos} />;
   if (page === "writing") {
-    return <p>pieces marked ready in the writing editor are listed here.</p>;
+    return <p>public pieces from the writing editor are listed here.</p>;
   }
   return <MeSection content={content} />;
 }

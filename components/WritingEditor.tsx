@@ -27,7 +27,7 @@ function blankArticle(): WritingArticle {
     title: "",
     writtenAt: now,
     blocks: [blankBlock()],
-    published: false,
+    visibility: "private",
     createdAt: now,
     updatedAt: now,
   };
@@ -145,9 +145,11 @@ export function WritingEditor() {
         ? { ...current, slug: saved.slug, createdAt: saved.createdAt, updatedAt: saved.updatedAt }
         : current);
       setDirty(false);
-      setSaveState(saved.published
-        ? "Saved and available on /writing"
-        : "Saved as a private draft");
+      setSaveState(saved.visibility === "public"
+        ? "Saved and visible on /writing"
+        : saved.visibility === "unlisted"
+          ? "Saved as unlisted — available by direct link"
+          : "Saved as private");
     } catch (error) {
       setSaveState(error instanceof Error ? error.message : "Could not save");
     }
@@ -162,7 +164,11 @@ export function WritingEditor() {
     setSelected(article);
     setDirty(false);
     setMode("edit");
-    setSaveState(article.published ? "Ready for the public list" : "Private draft");
+    setSaveState(article.visibility === "public"
+      ? "Visible on the public writing list"
+      : article.visibility === "unlisted"
+        ? "Available by direct link"
+        : "Private");
   }
 
   function createArticle() {
@@ -323,7 +329,7 @@ export function WritingEditor() {
             <button type="button" onClick={createArticle}>+ new</button>
           </div>
           <p className="writing-privacy-note">
-            Only ready pieces appear on /writing. Share a direct link to let someone read them.
+            Public pieces appear on /writing. Unlisted pieces work by direct link. Private pieces are inaccessible.
           </p>
           <nav aria-label="Writing drafts">
             {articles.map((article) => (
@@ -334,7 +340,7 @@ export function WritingEditor() {
                 onClick={() => chooseArticle(article)}
               >
                 <span>{article.title || "Untitled"}</span>
-                <small>{formatWritingDate(article.writtenAt)}{article.published ? " · ready" : ""}</small>
+                <small>{formatWritingDate(article.writtenAt)} · {article.visibility}</small>
               </button>
             ))}
           </nav>
@@ -369,8 +375,22 @@ export function WritingEditor() {
                 <label className="writing-ready-toggle">
                   <input
                     type="checkbox"
-                    checked={selected.published}
-                    onChange={(event) => updateSelected((article) => ({ ...article, published: event.target.checked }))}
+                    checked={selected.visibility !== "private"}
+                    onChange={(event) => updateSelected((article) => ({
+                      ...article,
+                      visibility: event.target.checked ? "unlisted" : "private",
+                    }))}
+                  />
+                  accessible by direct link
+                </label>
+                <label className="writing-ready-toggle">
+                  <input
+                    type="checkbox"
+                    checked={selected.visibility === "public"}
+                    onChange={(event) => updateSelected((article) => ({
+                      ...article,
+                      visibility: event.target.checked ? "public" : "unlisted",
+                    }))}
                   />
                   show on writing page
                 </label>

@@ -16,12 +16,19 @@ export const writingArticles = sqliteTable(
     writtenAt: text("written_at").notNull(),
     blocks: text("blocks").notNull(),
     published: integer("published", { mode: "boolean" }).notNull().default(false),
+    visibility: text("visibility", { enum: ["private", "unlisted", "public"] })
+      .notNull()
+      .default("private"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [
     index("idx_writing_articles_published_written_at").on(
       table.published,
+      table.writtenAt,
+    ),
+    index("idx_writing_articles_visibility_written_at").on(
+      table.visibility,
       table.writtenAt,
     ),
   ],

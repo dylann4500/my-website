@@ -7,6 +7,7 @@ import {
   sanitizeBlocks,
   type WritingArticle,
   type WritingSummary,
+  type WritingVisibility,
 } from "@/lib/writing";
 
 const CREATE_WRITING_TABLE = `
@@ -17,30 +18,49 @@ const CREATE_WRITING_TABLE = `
     written_at TEXT NOT NULL,
     blocks TEXT NOT NULL,
     published INTEGER DEFAULT 0 NOT NULL,
+    visibility TEXT DEFAULT 'private' NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )
 `;
 
 const CREATE_WRITING_INDEX = `
-  CREATE INDEX IF NOT EXISTS idx_writing_articles_published_written_at
-  ON writing_articles (published, written_at DESC)
+  CREATE INDEX IF NOT EXISTS idx_writing_articles_visibility_written_at
+  ON writing_articles (visibility, written_at DESC)
 `;
 
 export async function ensureWritingTable() {
   if (!env.DB) throw new Error("Database unavailable");
-  await env.DB.batch([
-    env.DB.prepare(CREATE_WRITING_TABLE),
-    env.DB.prepare(CREATE_WRITING_INDEX),
-  ]);
+  await env.DB.prepare(CREATE_WRITING_TABLE).run();
+  const columns = await env.DB.prepare("PRAGMA table_info(writing_articles)").all<{ name: string }>();
+  if (!columns.results.some((column) => column.name === "visibility")) {
+    try {
+      await env.DB.prepare(
+        "ALTER TABLE writing_articles ADD COLUMN visibility TEXT DEFAULT 'private' NOT NULL",
+      ).run();
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes("duplicate column")) throw error;
+    }
+  }
+  // Preserve the old published state when upgrading an existing database. The
+  // save path keeps both columns synchronized, so this is safe to run repeatedly.
+  await env.DB.prepare(
+    "UPDATE writing_articles SET visibility = 'public' WHERE published = 1 AND visibility = 'private'",
+  ).run();
+  await env.DB.prepare(CREATE_WRITING_INDEX).run();
 }
 
 function toArticle(row: typeof writingArticles.$inferSelect): WritingArticle {
   return {
     ...row,
-    published: Boolean(row.published),
+    visibility: normalizeVisibility(row.visibility, row.published),
     blocks: sanitizeBlocks(JSON.parse(row.blocks)),
   };
+}
+
+function normalizeVisibility(value: string, published = false): WritingVisibility {
+  if (value === "public" || value === "unlisted" || value === "private") return value;
+  return published ? "public" : "private";
 }
 
 function slugify(title: string) {
@@ -78,7 +98,7 @@ export async function getAllWritingArticles(): Promise<WritingArticle[]> {
   return rows.map(toArticle);
 }
 
-export async function getPublishedWritingSummaries(): Promise<WritingSummary[]> {
+export async function getPublicWritingSummaries(): Promise<WritingSummary[]> {
   try {
     await ensureWritingTable();
     const rows = await getDb()
@@ -87,19 +107,22 @@ export async function getPublishedWritingSummaries(): Promise<WritingSummary[]> 
         slug: writingArticles.slug,
         title: writingArticles.title,
         writtenAt: writingArticles.writtenAt,
-        published: writingArticles.published,
+        visibility: writingArticles.visibility,
         updatedAt: writingArticles.updatedAt,
       })
       .from(writingArticles)
-      .where(eq(writingArticles.published, true))
+      .where(eq(writingArticles.visibility, "public"))
       .orderBy(desc(writingArticles.writtenAt));
-    return rows.map((row) => ({ ...row, published: Boolean(row.published) }));
+    return rows.map((row) => ({
+      ...row,
+      visibility: normalizeVisibility(row.visibility),
+    }));
   } catch {
     return [];
   }
 }
 
-export async function getPublishedWritingArticle(slug: string) {
+export async function getVisibleWritingArticle(slug: string) {
   try {
     await ensureWritingTable();
     const [row] = await getDb()
@@ -107,7 +130,9 @@ export async function getPublishedWritingArticle(slug: string) {
       .from(writingArticles)
       .where(eq(writingArticles.slug, slug))
       .limit(1);
-    return row?.published ? toArticle(row) : null;
+    return row && normalizeVisibility(row.visibility, row.published) !== "private"
+      ? toArticle(row)
+      : null;
   } catch {
     return null;
   }
@@ -131,7 +156,8 @@ export async function saveWritingArticle(value: unknown) {
     title: input.title,
     writtenAt: input.writtenAt,
     blocks: JSON.stringify(input.blocks),
-    published: input.published,
+    published: input.visibility === "public",
+    visibility: input.visibility,
     createdAt: existing?.createdAt || now,
     updatedAt: now,
   };

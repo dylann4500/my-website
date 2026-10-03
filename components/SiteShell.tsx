@@ -11,8 +11,6 @@ export const sitePages = [
 
 export type SitePageId = (typeof sitePages)[number]["id"];
 
-const navigationPages = sitePages.filter((page) => page.id !== "writing");
-
 function SiteNav({
   active,
   onSelect,
@@ -22,7 +20,7 @@ function SiteNav({
 }) {
   return (
     <nav className="site-nav" aria-label="Pages">
-      {navigationPages.map((page) => (
+      {sitePages.map((page) => (
         // Real spaces between items let narrow screens wrap the nav into
         // balanced lines instead of orphaning the last page.
         <Fragment key={page.id}>

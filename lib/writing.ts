@@ -15,20 +15,24 @@ export type WritingBlock = {
   alt: string;
 };
 
+export const writingVisibilities = ["private", "unlisted", "public"] as const;
+
+export type WritingVisibility = (typeof writingVisibilities)[number];
+
 export type WritingArticle = {
   id: string;
   slug: string;
   title: string;
   writtenAt: string;
   blocks: WritingBlock[];
-  published: boolean;
+  visibility: WritingVisibility;
   createdAt: string;
   updatedAt: string;
 };
 
 export type WritingSummary = Pick<
   WritingArticle,
-  "id" | "slug" | "title" | "writtenAt" | "published" | "updatedAt"
+  "id" | "slug" | "title" | "writtenAt" | "visibility" | "updatedAt"
 >;
 
 function cleanText(value: unknown, maxLength = 20_000) {
@@ -69,9 +73,12 @@ export function sanitizeBlocks(value: unknown): WritingBlock[] {
 
 export function sanitizeArticleInput(value: unknown) {
   const candidate = value && typeof value === "object"
-    ? (value as Partial<WritingArticle>)
+    ? (value as Partial<WritingArticle> & { published?: boolean })
     : {};
   const writtenDate = new Date(cleanText(candidate.writtenAt, 100));
+  const visibility = writingVisibilities.includes(candidate.visibility as WritingVisibility)
+    ? candidate.visibility as WritingVisibility
+    : candidate.published === true ? "public" : "private";
   return {
     id: cleanText(candidate.id, 100),
     title: cleanText(candidate.title, 300).trim(),
@@ -79,7 +86,7 @@ export function sanitizeArticleInput(value: unknown) {
       ? new Date().toISOString()
       : writtenDate.toISOString(),
     blocks: sanitizeBlocks(candidate.blocks),
-    published: candidate.published === true,
+    visibility,
   };
 }
 
