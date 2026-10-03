@@ -14,6 +14,9 @@ export default async function WritingPage() {
   const articles = await getPublicWritingSummaries();
   return (
     <SiteShell active="writing" heading="writing">
+      <p className="writing-intro">
+        i write here every day, albeit privately. below are the articles i want to share!
+      </p>
       <WritingList articles={articles} />
     </SiteShell>
   );
