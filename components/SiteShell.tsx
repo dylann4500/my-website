@@ -4,8 +4,8 @@ import { Fragment, type ReactNode } from "react";
 export const sitePages = [
   { id: "me", href: "/" },
   { id: "cv", href: "/cv" },
-  { id: "videos", href: "/videos" },
   { id: "writing", href: "/writing" },
+  { id: "videos", href: "/videos" },
   { id: "gallery", href: "/gallery" },
 ] as const;
 
