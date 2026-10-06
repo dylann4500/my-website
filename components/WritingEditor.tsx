@@ -46,6 +46,9 @@ const textFormats = [
   { name: "underline", label: "U", marker: "++", key: "u" },
 ] as const;
 
+type EditorTheme = "light" | "dark";
+const EDITOR_THEME_STORAGE_KEY = "writing-editor-theme";
+
 // Wraps each selected line in the marker, or unwraps it when every line
 // already is. Spaces stay outside the markers so the formatting applies.
 function toggleFormat(text: string, marker: string) {
@@ -76,6 +79,7 @@ export function WritingEditor() {
   const [saveState, setSaveState] = useState("Loading your writing…");
   const [dirty, setDirty] = useState(false);
   const [uploading, setUploading] = useState("");
+  const [editorTheme, setEditorTheme] = useState<EditorTheme | null>(null);
   const selectedRef = useRef<WritingArticle | null>(null);
   const saveRef = useRef<(article: WritingArticle) => Promise<void>>(async () => {});
   const activeText = useRef<{ blockId: string; field: HTMLTextAreaElement } | null>(null);
@@ -83,6 +87,13 @@ export function WritingEditor() {
   useEffect(() => {
     selectedRef.current = selected;
   }, [selected]);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(EDITOR_THEME_STORAGE_KEY);
+    setEditorTheme(saved === "light" || saved === "dark"
+      ? saved
+      : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -115,6 +126,16 @@ export function WritingEditor() {
     setSelected((current) => current ? update(current) : current);
     setDirty(true);
     setSaveState("Unsaved changes");
+  }
+
+  function toggleEditorTheme() {
+    setEditorTheme((current) => {
+      const active = current
+        ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const next = active === "dark" ? "light" : "dark";
+      window.localStorage.setItem(EDITOR_THEME_STORAGE_KEY, next);
+      return next;
+    });
   }
 
   async function save(article = selectedRef.current) {
@@ -291,7 +312,7 @@ export function WritingEditor() {
   }
 
   return (
-    <main className="writing-editor-shell">
+    <main className={`writing-editor-shell${editorTheme ? ` is-${editorTheme}` : ""}`}>
       <header className="writing-editor-topbar">
         <div className="writing-editor-topbar-left">
           <a href="/edit">← site editor</a>
@@ -316,6 +337,13 @@ export function WritingEditor() {
               ))}
             </div>
           )}
+          <button
+            type="button"
+            onClick={toggleEditorTheme}
+            aria-label={`Switch to ${editorTheme === "dark" ? "light" : "dark"} mode`}
+          >
+            {editorTheme === "dark" ? "light" : "dark"}
+          </button>
           <button type="button" aria-pressed={mode === "edit"} onClick={() => setMode("edit")}>edit</button>
           <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>preview</button>
           <button className="writing-save-button" type="button" onClick={() => void save()} disabled={!selected}>save now</button>

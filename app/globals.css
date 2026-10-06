@@ -799,9 +799,58 @@ a.video-thumbnail:hover img {
 
 /* Writing editor */
 .writing-editor-shell {
+  --writing-editor-bg: #f7f7f5;
+  --writing-editor-text: #151515;
+  --writing-editor-muted: #777772;
+  --writing-editor-border: #dfdfda;
+  --writing-editor-sidebar: #f1f1ee;
+  --writing-editor-hover: #e4e4df;
+  --writing-editor-soft-hover: #ebebe7;
+  --writing-editor-page: #fff;
+  --writing-editor-input: #000;
+  --writing-editor-placeholder: #c0c0ba;
+  --writing-editor-control: #878781;
+  --writing-editor-image-placeholder: #f0f0ed;
+  --writing-editor-rule: #ededeb;
   min-height: 100svh;
-  background: #f7f7f5;
-  color: #151515;
+  background: var(--writing-editor-bg);
+  color: var(--writing-editor-text);
+}
+
+.writing-editor-shell.is-dark {
+  --writing-editor-bg: #181817;
+  --writing-editor-text: #ededeb;
+  --writing-editor-muted: #aaa9a3;
+  --writing-editor-border: #383835;
+  --writing-editor-sidebar: #20201e;
+  --writing-editor-hover: #30302d;
+  --writing-editor-soft-hover: #292927;
+  --writing-editor-page: #121211;
+  --writing-editor-input: #f2f2ef;
+  --writing-editor-placeholder: #6f6f69;
+  --writing-editor-control: #aaa9a3;
+  --writing-editor-image-placeholder: #242422;
+  --writing-editor-rule: #343431;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .writing-editor-shell:not(.is-light) {
+    --writing-editor-bg: #181817;
+    --writing-editor-text: #ededeb;
+    --writing-editor-muted: #aaa9a3;
+    --writing-editor-border: #383835;
+    --writing-editor-sidebar: #20201e;
+    --writing-editor-hover: #30302d;
+    --writing-editor-soft-hover: #292927;
+    --writing-editor-page: #121211;
+    --writing-editor-input: #f2f2ef;
+    --writing-editor-placeholder: #6f6f69;
+    --writing-editor-control: #aaa9a3;
+    --writing-editor-image-placeholder: #242422;
+    --writing-editor-rule: #343431;
+    color-scheme: dark;
+  }
 }
 
 .writing-editor-topbar {
@@ -814,8 +863,8 @@ a.video-thumbnail:hover img {
   justify-content: space-between;
   gap: 16px;
   padding: 0 18px;
-  border-bottom: 1px solid #dfdfda;
-  background: rgba(247, 247, 245, 0.94);
+  border-bottom: 1px solid var(--writing-editor-border);
+  background: color-mix(in srgb, var(--writing-editor-bg) 94%, transparent);
   backdrop-filter: blur(12px);
 }
 
@@ -828,11 +877,12 @@ a.video-thumbnail:hover img {
 
 .writing-editor-topbar-left a,
 .writing-editor-actions button {
+  color: inherit;
   font-size: 10px;
 }
 
 .writing-editor-topbar-left span {
-  color: #777772;
+  color: var(--writing-editor-muted);
   font-size: 9px;
 }
 
@@ -854,7 +904,7 @@ a.video-thumbnail:hover img {
   align-items: center;
   margin-right: 4px;
   padding-right: 8px;
-  border-right: 1px solid #dfdfda;
+  border-right: 1px solid var(--writing-editor-border);
 }
 
 .writing-editor-actions .writing-format-buttons button {
@@ -865,7 +915,7 @@ a.video-thumbnail:hover img {
 }
 
 .writing-editor-actions .writing-format-buttons button:hover {
-  background: #ebebe7;
+  background: var(--writing-editor-soft-hover);
 }
 
 .writing-editor-actions .writing-format-bold {
@@ -882,9 +932,9 @@ a.video-thumbnail:hover img {
 }
 
 .writing-editor-actions .writing-save-button {
-  border: 1px solid #151515;
-  background: #151515;
-  color: #fff;
+  border: 1px solid var(--writing-editor-text);
+  background: var(--writing-editor-text);
+  color: var(--writing-editor-page);
 }
 
 .writing-editor-layout {
@@ -899,8 +949,8 @@ a.video-thumbnail:hover img {
   height: calc(100svh - 52px);
   overflow-y: auto;
   padding: 18px 12px;
-  border-right: 1px solid #dfdfda;
-  background: #f1f1ee;
+  border-right: 1px solid var(--writing-editor-border);
+  background: var(--writing-editor-sidebar);
 }
 
 .writing-drafts-header {
@@ -918,13 +968,14 @@ a.video-thumbnail:hover img {
   padding: 0;
   border: 0;
   background: transparent;
+  color: inherit;
   cursor: pointer;
   font-size: 10px;
 }
 
 .writing-privacy-note {
   margin: 8px 6px 18px;
-  color: #777772;
+  color: var(--writing-editor-muted);
   font-size: 9px;
   line-height: 1.45;
 }
@@ -941,13 +992,14 @@ a.video-thumbnail:hover img {
   padding: 9px 7px;
   border: 0;
   background: transparent;
+  color: inherit;
   cursor: pointer;
   text-align: left;
 }
 
 .writing-drafts nav button:hover,
 .writing-drafts nav button.selected {
-  background: #e4e4df;
+  background: var(--writing-editor-hover);
 }
 
 .writing-drafts nav span {
@@ -959,7 +1011,7 @@ a.video-thumbnail:hover img {
 }
 
 .writing-drafts nav small {
-  color: #777772;
+  color: var(--writing-editor-muted);
   font-size: 8px;
 }
 
@@ -968,7 +1020,7 @@ a.video-thumbnail:hover img {
   justify-content: center;
   min-width: 0;
   padding: 74px 36px 120px;
-  background: #fff;
+  background: var(--writing-editor-page);
 }
 
 .writing-paper,
@@ -988,7 +1040,7 @@ a.video-thumbnail:hover img {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #151515;
+  color: var(--writing-editor-input);
   outline: 0;
   font-family: var(--serif);
   font-size: 1.3rem;
@@ -997,7 +1049,7 @@ a.video-thumbnail:hover img {
 }
 
 .writing-title-input::placeholder {
-  color: #c0c0ba;
+  color: var(--writing-editor-placeholder);
 }
 
 .writing-meta-fields {
@@ -1006,7 +1058,7 @@ a.video-thumbnail:hover img {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 54px;
-  color: #777772;
+  color: var(--writing-editor-muted);
 }
 
 .writing-meta-fields label {
@@ -1021,12 +1073,13 @@ a.video-thumbnail:hover img {
   border: 0;
   border-bottom: 1px solid transparent;
   background: transparent;
+  color: inherit;
   font-size: 10px;
 }
 
 .writing-meta-fields input[type="datetime-local"]:hover,
 .writing-meta-fields input[type="datetime-local"]:focus {
-  border-bottom-color: #c9c9c4;
+  border-bottom-color: var(--writing-editor-control);
   outline: 0;
 }
 
@@ -1034,6 +1087,7 @@ a.video-thumbnail:hover img {
   width: 12px;
   height: 12px;
   margin: 0;
+  accent-color: var(--writing-editor-text);
 }
 
 .writing-block {
@@ -1062,7 +1116,7 @@ a.video-thumbnail:hover img {
   padding: 2px 3px;
   border: 0;
   background: transparent;
-  color: #878781;
+  color: var(--writing-editor-control);
   cursor: pointer;
   font-size: 8px;
 }
@@ -1074,7 +1128,7 @@ a.video-thumbnail:hover img {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #000;
+  color: var(--writing-editor-input);
   outline: 0;
   resize: vertical;
   font-family: var(--serif);
@@ -1092,7 +1146,7 @@ a.video-thumbnail:hover img {
 }
 
 .writing-block textarea::placeholder {
-  color: #c0c0ba;
+  color: var(--writing-editor-placeholder);
 }
 
 .writing-image-block {
@@ -1105,8 +1159,8 @@ a.video-thumbnail:hover img {
   width: 100%;
   aspect-ratio: 16 / 8;
   place-items: center;
-  background: #f0f0ed;
-  color: #85857f;
+  background: var(--writing-editor-image-placeholder);
+  color: var(--writing-editor-control);
   font-size: 10px;
 }
 
@@ -1121,7 +1175,7 @@ a.video-thumbnail:hover img {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #000;
+  color: var(--writing-editor-input);
   font-family: var(--serif);
   font-size: 0.9375rem;
   text-align: center;
@@ -1129,7 +1183,7 @@ a.video-thumbnail:hover img {
 
 .writing-image-block label {
   width: fit-content;
-  color: #777772;
+  color: var(--writing-editor-muted);
   cursor: pointer;
   font-size: 9px;
   text-decoration: underline;
@@ -1146,7 +1200,7 @@ a.video-thumbnail:hover img {
   gap: 14px;
   margin-top: 28px;
   padding-top: 12px;
-  border-top: 1px solid #ededeb;
+  border-top: 1px solid var(--writing-editor-rule);
 }
 
 .writing-add-blocks button,
@@ -1154,14 +1208,14 @@ a.video-thumbnail:hover img {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #85857f;
+  color: var(--writing-editor-control);
   cursor: pointer;
   font-size: 9px;
 }
 
 .writing-add-blocks button:hover,
 .writing-delete:hover {
-  color: #151515;
+  color: var(--writing-editor-text);
 }
 
 .writing-delete {
@@ -1224,7 +1278,7 @@ a.video-thumbnail:hover img {
     height: auto;
     max-height: 190px;
     border-right: 0;
-    border-bottom: 1px solid #dfdfda;
+    border-bottom: 1px solid var(--writing-editor-border);
   }
 
   .writing-page-stage {
