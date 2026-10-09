@@ -1332,3 +1332,50 @@ a.video-thumbnail:hover img {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Comments share the article's typography and page colors. */
+.writing-comments {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.writing-comments h2 { margin: 0 0 1.5rem; font-size: 1.1rem; font-weight: 400; }
+.writing-comments button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.writing-comments button:disabled { opacity: 0.5; cursor: default; }
+.comment { margin-bottom: 1.5rem; scroll-margin-top: 2rem; }
+.comment-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; font-size: 0.9375rem; }
+.comment-meta time, .comment-muted, .comment-parent { color: color-mix(in srgb, var(--ink) 65%, var(--paper)); }
+.comment-meta time, .comment-author, .comment-parent, .comment-actions, .comment-form-footer, .comment-cancel, .comment-more { font-size: 0.875rem; }
+.comment-parent { display: inline-block; margin-top: 0.25rem; }
+.comment-parent:hover { text-decoration: underline; }
+.comment-body { margin: 0.5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-actions { display: flex; gap: 1rem; margin-top: 0.5rem; }
+.comment-form { position: relative; margin-top: 1.75rem; }
+.comment-form label { display: inline-block; }
+.comment-cancel { margin-left: 1rem; }
+.comment-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 5.5rem;
+  margin-top: 0.5rem;
+  padding: 0.625rem;
+  resize: vertical;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.comment-form textarea:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.comment-form-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 0.625rem; }
+.comment-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.comment-error { font-size: 0.9375rem; }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/SiteShell";
+import { WritingComments } from "@/components/WritingComments";
 import { WritingArticleView } from "@/components/WritingArticleView";
 import { plainText } from "@/lib/rich-text";
 import { getVisibleWritingArticle } from "@/lib/writing-server";
@@ -36,6 +37,7 @@ export default async function WritingArticlePage({
   return (
     <SiteShell backHref="/writing">
       <WritingArticleView article={article} />
+      <WritingComments key={article.slug} slug={article.slug} />
     </SiteShell>
   );
 }

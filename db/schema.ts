@@ -33,3 +33,20 @@ export const writingArticles = sqliteTable(
     ),
   ],
 );
+
+export const writingComments = sqliteTable("writing_comments", {
+  id: text("id").primaryKey(),
+  articleId: text("article_id").notNull().references(() => writingArticles.id, { onDelete: "cascade" }),
+  parentId: text("parent_id"),
+  body: text("body").notNull(),
+  isAuthor: integer("is_author", { mode: "boolean" }).notNull().default(false),
+  deleted: integer("deleted", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+}, (table) => [index("idx_writing_comments_article_created").on(table.articleId, table.createdAt, table.id)]);
+
+export const commentPostingLimits = sqliteTable("comment_posting_limits", {
+  key: text("key").primaryKey(),
+  lastPostedAt: integer("last_posted_at").notNull(),
+  day: text("day").notNull(),
+  count: integer("count").notNull(),
+});
