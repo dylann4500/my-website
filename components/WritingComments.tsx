@@ -13,7 +13,6 @@ export function WritingComments({ slug }: { slug: string }) {
   const [focused, setFocused] = useState(false);
   const [replyTo, setReplyTo] = useState<WritingComment | null>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const endpoint = `/api/comments?slug=${encodeURIComponent(slug)}`;
@@ -63,7 +62,6 @@ export function WritingComments({ slug }: { slug: string }) {
     const website = new FormData(event.currentTarget).get("website");
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body, parentId: replyTo?.id || null, website }) });
       const data = await res.json() as { error?: string; comment: WritingComment };
@@ -82,10 +80,12 @@ export function WritingComments({ slug }: { slug: string }) {
     setError("");
     try {
       const res = await fetch(`${endpoint}&id=${encodeURIComponent(id)}`, { method: "DELETE" });
-      const data = await res.json() as { error?: string };
+      const data = await res.json() as { error?: string; removedIds: string[] };
       if (!res.ok) throw new Error(data.error);
-      setComments(current => current.map(comment => comment.id === id ? { ...comment, body: "", deleted: true } : comment));
-      setNotice("Comment removed.");
+      const removed = new Set(data.removedIds);
+      setComments(current => current.filter(comment => !removed.has(comment.id))
+        .map(comment => comment.id === id ? { ...comment, body: "", deleted: true } : comment));
+      if (replyTo && removed.has(replyTo.id)) setReplyTo(null);
     } catch (error) {
       setError(error instanceof Error ? error.message : "The comment could not be removed. Please try again.");
     } finally { setBusy(false); }
@@ -121,7 +121,6 @@ export function WritingComments({ slug }: { slug: string }) {
         </div>
       </form>}
       {error && <p className="comment-error" role="alert">{error} {!loaded && <button type="button" disabled={loading} onClick={() => void load()}>Try again</button>}</p>}
-      {notice && <p className="comment-muted" role="status">{notice}</p>}
       <h2 id="comments-heading">Comments</h2>
       {loaded && !comments.length && <p className="comment-muted">No comments yet.</p>}
       <div className="comment-list">
@@ -133,7 +132,7 @@ export function WritingComments({ slug }: { slug: string }) {
             </div>
             {!comment.deleted && <p className="comment-body">{comment.body}</p>}
             <div className="comment-actions">
-              <button type="button" disabled={busy} onClick={() => { setReplyTo(comment); setNotice(""); textarea.current?.focus(); }}>Reply</button>
+              <button type="button" disabled={busy} onClick={() => { setReplyTo(comment); textarea.current?.focus(); }}>Reply</button>
               {isAuthor && !comment.deleted && <button type="button" disabled={busy} onClick={() => void remove(comment.id)}>Remove</button>}
             </div>
           </article>

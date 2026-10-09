@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { INSERT_COMMENT_SQL, PRUNE_REMOVED_COMMENTS_SQL } from "@/lib/comments-sql";
 import type { WritingComment } from "@/lib/comments";
 
 function database() {
@@ -7,6 +8,8 @@ function database() {
 }
 
 export async function listComments(articleId: string, after: string | null) {
+  // Clean up empty placeholders created before conditional deletion was added.
+  await database().prepare(PRUNE_REMOVED_COMMENTS_SQL).bind(articleId, articleId, articleId).run();
   const rows = await database().prepare(`SELECT id, parent_id AS parentId, body,
     is_author AS isAuthor, deleted, created_at AS createdAt FROM writing_comments
     WHERE article_id = ? AND (? IS NULL OR (created_at || '/' || id) > ?)
@@ -38,12 +41,16 @@ export async function allowCommentPosting(request: Request) {
 
 export async function addComment(articleId: string, body: string, parentId: string | null, isAuthor: boolean) {
   const comment: WritingComment = { id: crypto.randomUUID(), body, parentId, isAuthor, deleted: false, createdAt: new Date().toISOString() };
-  await database().prepare(`INSERT INTO writing_comments (id, article_id, parent_id, body, is_author, deleted, created_at)
-    VALUES (?, ?, ?, ?, ?, 0, ?)`).bind(comment.id, articleId, parentId, body, isAuthor ? 1 : 0, comment.createdAt).run();
-  return comment;
+  const inserted = await database().prepare(INSERT_COMMENT_SQL)
+    .bind(comment.id, articleId, parentId, body, isAuthor ? 1 : 0, comment.createdAt, parentId, parentId, articleId).first();
+  return inserted ? comment : null;
 }
 
 export async function removeComment(articleId: string, id: string) {
-  // Preserve the thread when a parent comment is removed.
-  await database().prepare("UPDATE writing_comments SET body = '', deleted = 1 WHERE id = ? AND article_id = ?").bind(id, articleId).run();
+  const db = database();
+  const results = await db.batch<{ id: string }>([
+    db.prepare("UPDATE writing_comments SET body = '', deleted = 1 WHERE id = ? AND article_id = ?").bind(id, articleId),
+    db.prepare(PRUNE_REMOVED_COMMENTS_SQL).bind(articleId, articleId, articleId),
+  ]);
+  return results[1].results.map(row => row.id);
 }

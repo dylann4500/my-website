@@ -49,7 +49,9 @@ export async function POST(request: Request) {
     if (input.parentId && !await hasComment(article.id, input.parentId)) return response({ error: "That comment is unavailable." }, 400);
     const isAuthor = await isEditor(request);
     if (!isAuthor && !await allowCommentPosting(request)) return response({ error: "Please wait 30 seconds between comments. You can post up to 20 per day." }, 429);
-    return response({ comment: await addComment(article.id, input.body, input.parentId, isAuthor) }, 201);
+    const comment = await addComment(article.id, input.body, input.parentId, isAuthor);
+    if (!comment) return response({ error: "That comment was removed. Please refresh and try again." }, 409);
+    return response({ comment }, 201);
   } catch (error) {
     console.error("Post comment failed", error);
     return response({ error: "Your comment could not be posted. Please try again." }, 503);
@@ -63,8 +65,8 @@ export async function DELETE(request: Request) {
     const article = await articleFor(request);
     const id = new URL(request.url).searchParams.get("id") || "";
     if (!article || !await hasComment(article.id, id)) return response({ error: "That comment is unavailable." }, 404);
-    await removeComment(article.id, id);
-    return response({ deleted: true });
+    const removedIds = await removeComment(article.id, id);
+    return response({ deleted: true, removedIds });
   } catch (error) {
     console.error("Remove comment failed", error);
     return response({ error: "The comment could not be removed. Please try again." }, 503);
