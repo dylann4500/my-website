@@ -126,12 +126,11 @@ export function WritingComments({ slug }: { slug: string }) {
       {loaded && !comments.length && <p className="comment-muted">No comments yet.</p>}
       <div className="comment-list">
         {ordered.map(({ comment, depth }) => (
-          <article key={comment.id} id={`comment-${comment.id}`} className="comment" style={{ marginLeft: `${Math.min(depth, 2)}rem` }}>
+          <article key={comment.id} id={`comment-${comment.id}`} className={depth > 0 ? "comment comment-reply" : "comment"} style={{ marginLeft: `${Math.min(depth, 2)}rem` }}>
             <div className="comment-meta">
               <span>{comment.deleted ? "Comment removed" : comment.isAuthor ? <>Dylan <span className="comment-author">· Author</span></> : "Anonymous"}</span>
-              <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</time>
+              <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" })}</time>
             </div>
-            {comment.parentId && byId.has(comment.parentId) && <a className="comment-parent" href={`#comment-${comment.parentId}`}>Reply to {byId.get(comment.parentId)?.isAuthor ? "Dylan" : "Anonymous"}</a>}
             {!comment.deleted && <p className="comment-body">{comment.body}</p>}
             <div className="comment-actions">
               <button type="button" disabled={busy} onClick={() => { setReplyTo(comment); setNotice(""); textarea.current?.focus(); }}>Reply</button>
