@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { WritingComment } from "@/lib/comments";
 
 export function WritingComments({ slug }: { slug: string }) {
@@ -10,6 +10,7 @@ export function WritingComments({ slug }: { slug: string }) {
   const [loaded, setLoaded] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   const [body, setBody] = useState("");
+  const [focused, setFocused] = useState(false);
   const [replyTo, setReplyTo] = useState<WritingComment | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -34,6 +35,28 @@ export function WritingComments({ slug }: { slug: string }) {
   }
 
   useEffect(() => { void load(); }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function fitTextarea() {
+    const input = textarea.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+  }
+
+  useLayoutEffect(() => { fitTextarea(); }, [body, loaded]);
+  useEffect(() => {
+    const input = textarea.current;
+    if (!input) return;
+    let width = input.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (input.clientWidth !== width) {
+        width = input.clientWidth;
+        fitTextarea();
+      }
+    });
+    observer.observe(input);
+    return () => observer.disconnect();
+  }, [loaded]);
 
   async function post(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,8 +108,22 @@ export function WritingComments({ slug }: { slug: string }) {
 
   return (
     <section className="writing-comments" aria-labelledby="comments-heading">
-      <h2 id="comments-heading">Comments</h2>
       {loading && !loaded && <p className="comment-muted" role="status">Loading comments…</p>}
+      {loaded && <form className="comment-form" onSubmit={post}
+        onFocus={() => setFocused(true)}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
+        <label className={replyTo ? undefined : "comment-input-label"} htmlFor="comment-body">{replyTo ? `Reply to ${replyTo.isAuthor ? "Dylan" : "Anonymous"}` : "Leave a comment"}</label>
+        {replyTo && <button className="comment-cancel" type="button" disabled={busy} onClick={() => setReplyTo(null)}>Cancel reply</button>}
+        <textarea ref={textarea} id="comment-body" value={body} onChange={event => setBody(event.target.value)} placeholder={replyTo ? "Write a reply…" : "Leave a comment…"} maxLength={3000} rows={1} required disabled={busy} />
+        <div className="comment-trap" aria-hidden="true"><label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label></div>
+        <div className="comment-form-footer" hidden={!focused && !body && !replyTo}>
+          <span className="comment-muted">{isAuthor ? "Posting as Dylan · Author" : "Posting anonymously"}</span>
+          <button type="submit" disabled={busy || !body.trim()}>{busy ? "Please wait…" : replyTo ? "Post reply" : "Post comment"}</button>
+        </div>
+      </form>}
+      {error && <p className="comment-error" role="alert">{error} {!loaded && <button type="button" disabled={loading} onClick={() => void load()}>Try again</button>}</p>}
+      {notice && <p className="comment-muted" role="status">{notice}</p>}
+      <h2 id="comments-heading">Comments</h2>
       {loaded && !comments.length && <p className="comment-muted">No comments yet.</p>}
       <div className="comment-list">
         {ordered.map(({ comment, depth }) => (
@@ -105,18 +142,6 @@ export function WritingComments({ slug }: { slug: string }) {
         ))}
       </div>
       {next && <button className="comment-more" disabled={loading} onClick={() => void load(next)}>{loading ? "Loading…" : "More comments"}</button>}
-      {loaded && <form className="comment-form" onSubmit={post}>
-        <label htmlFor="comment-body">{replyTo ? `Reply to ${replyTo.isAuthor ? "Dylan" : "Anonymous"}` : "Leave a comment"}</label>
-        {replyTo && <button className="comment-cancel" type="button" disabled={busy} onClick={() => setReplyTo(null)}>Cancel reply</button>}
-        <textarea ref={textarea} id="comment-body" value={body} onChange={event => setBody(event.target.value)} maxLength={3000} rows={3} required disabled={busy} />
-        <div className="comment-trap" aria-hidden="true"><label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label></div>
-        <div className="comment-form-footer">
-          <span className="comment-muted">{isAuthor ? "Posting as Dylan · Author" : "Posting anonymously"}</span>
-          <button type="submit" disabled={busy || !body.trim()}>{busy ? "Please wait…" : replyTo ? "Post reply" : "Post comment"}</button>
-        </div>
-      </form>}
-      {error && <p className="comment-error" role="alert">{error} {!loaded && <button type="button" disabled={loading} onClick={() => void load()}>Try again</button>}</p>}
-      {notice && <p className="comment-muted" role="status">{notice}</p>}
     </section>
   );
 }
