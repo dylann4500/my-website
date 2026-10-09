@@ -129,7 +129,7 @@ export function WritingComments({ slug }: { slug: string }) {
           <article key={comment.id} id={`comment-${comment.id}`} className={depth > 0 ? "comment comment-reply" : "comment"} style={{ marginLeft: `${Math.min(depth, 2)}rem` }}>
             <div className="comment-meta">
               <span>{comment.deleted ? "Comment removed" : comment.isAuthor ? <>Dylan <span className="comment-author">· Author</span></> : "Anonymous"}</span>
-              <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" })}</time>
+              <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</time>
             </div>
             {!comment.deleted && <p className="comment-body">{comment.body}</p>}
             <div className="comment-actions">
