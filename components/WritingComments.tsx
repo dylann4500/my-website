@@ -71,7 +71,6 @@ export function WritingComments({ slug }: { slug: string }) {
       setComments(current => [...current, data.comment]);
       setBody("");
       setReplyTo(null);
-      setNotice("Comment posted.");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Your comment could not be posted. Please try again.");
     } finally { setBusy(false); }
