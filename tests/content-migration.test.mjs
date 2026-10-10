@@ -36,7 +36,11 @@ test("keeps the rest of the saved content untouched", () => {
   const content = sanitizeContent(savedContent);
 
   assert.equal(content.email, savedContent.email);
-  assert.deepEqual(content.facts, savedContent.facts);
+  assert.deepEqual(content.facts, savedContent.facts.map((fact) =>
+    fact === "hit 7.5 mil impressions on my first yt video"
+      ? "hit 8 mil impressions on my first yt video"
+      : fact,
+  ));
   assert.deepEqual(content.experience, savedContent.experience);
   assert.deepEqual(content.awards, savedContent.awards);
   assert.deepEqual(content.projects, savedContent.projects);

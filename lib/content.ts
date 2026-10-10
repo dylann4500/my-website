@@ -92,7 +92,7 @@ export const defaultContent: SiteContent = {
   "facts": [
     "performed violin for the U.S. Secret Service",
     "top 0.1% fastest [typists](https://monkeytype.com/profile/dylann4500) worldwide",
-    "hit 7.5 mil impressions on my first yt video",
+    "hit 8 mil impressions on my first yt video",
     "ex-#1 nationwide [aristocrat](https://cryptograms.puzzlebaron.com/play.php) solver",
     "learning some photography on my nikon d610"
   ],
@@ -708,7 +708,12 @@ export function sanitizeContent(value: unknown): SiteContent {
     : Array.isArray(candidate.facts)
     ? candidate.facts
         .slice(0, 12)
-        .map((fact) => cleanString(fact))
+        .map((fact) => {
+          const text = cleanString(fact);
+          return text === "hit 7.5 mil impressions on my first yt video"
+            ? "hit 8 mil impressions on my first yt video"
+            : text;
+        })
         .filter(Boolean)
     : defaultContent.facts;
 
