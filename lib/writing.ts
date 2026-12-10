@@ -3,9 +3,24 @@ export const writingBlockTypes = [
   "heading",
   "subheading",
   "image",
+  "heading3",
+  "heading4",
+  "heading5",
+  "heading6",
 ] as const;
 
 export type WritingBlockType = (typeof writingBlockTypes)[number];
+
+export const writingHeadings = ["heading", "subheading", "heading3", "heading4", "heading5", "heading6"] as const;
+
+export type WritingRun = {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  href?: string;
+  note?: string;
+};
 
 export type WritingBlock = {
   id: string;
@@ -13,6 +28,7 @@ export type WritingBlock = {
   text: string;
   url: string;
   alt: string;
+  runs?: WritingRun[];
 };
 
 export const writingVisibilities = ["private", "unlisted", "public"] as const;
@@ -53,6 +69,38 @@ function cleanImageUrl(value: unknown) {
   }
 }
 
+function cleanLink(value: unknown) {
+  try {
+    const url = new URL(cleanText(value, 2_000));
+    if (["http:", "https:"].includes(url.protocol)) return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+function cleanRuns(value: unknown): WritingRun[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const runs: WritingRun[] = [];
+  let remaining = 20_000;
+  for (const run of value) {
+    if (remaining <= 0 || runs.length >= 2_000) break;
+    if (!run || typeof run !== "object") continue;
+    const note = cleanText(run.note, Math.min(remaining, 4_000)).trim();
+    const text = note ? "" : cleanText(run.text, remaining);
+    if (!text && !note) continue;
+    remaining -= text.length + note.length;
+    const href = cleanLink(run.href);
+    runs.push(note ? { text: "", note } : {
+      text,
+      ...(run.bold === true && { bold: true }),
+      ...(run.italic === true && { italic: true }),
+      ...(run.underline === true && { underline: true }),
+      ...(href && { href }),
+    });
+  }
+  return runs;
+}
+
 export function sanitizeBlocks(value: unknown): WritingBlock[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 300).flatMap((candidate, index) => {
@@ -61,10 +109,12 @@ export function sanitizeBlocks(value: unknown): WritingBlock[] {
     const type = writingBlockTypes.includes(block.type as WritingBlockType)
       ? (block.type as WritingBlockType)
       : "paragraph";
+    const runs = type === "image" ? undefined : cleanRuns(block.runs);
     return [{
       id: cleanText(block.id, 100) || `block-${index}`,
       type,
-      text: cleanText(block.text),
+      text: runs ? runs.map((run) => run.text).join("") : cleanText(block.text),
+      ...(runs && { runs }),
       url: cleanImageUrl(block.url),
       alt: cleanText(block.alt, 500),
     }];

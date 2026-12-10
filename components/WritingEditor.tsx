@@ -4,19 +4,17 @@ import {
   useEffect,
   useRef,
   useState,
-  type ChangeEvent,
-  type KeyboardEvent,
 } from "react";
+import { WritingDocumentEditor } from "@/components/WritingDocumentEditor";
 import { WritingArticleView } from "@/components/WritingArticleView";
 import {
   formatWritingDate,
   type WritingArticle,
   type WritingBlock,
-  type WritingBlockType,
 } from "@/lib/writing";
 
-function blankBlock(type: WritingBlockType = "paragraph"): WritingBlock {
-  return { id: crypto.randomUUID(), type, text: "", url: "", alt: "" };
+function blankBlock(): WritingBlock {
+  return { id: crypto.randomUUID(), type: "paragraph", text: "", url: "", alt: "" };
 }
 
 function blankArticle(): WritingArticle {
@@ -39,38 +37,8 @@ function toDateTimeLocal(value: string) {
   return new Date(date.valueOf() - offset).toISOString().slice(0, 16);
 }
 
-// Markers match lib/rich-text.ts; each uses its own character so styles nest.
-const textFormats = [
-  { name: "bold", label: "B", marker: "**", key: "b" },
-  { name: "italic", label: "I", marker: "_", key: "i" },
-  { name: "underline", label: "U", marker: "++", key: "u" },
-] as const;
-
 type EditorTheme = "light" | "dark";
 const EDITOR_THEME_STORAGE_KEY = "writing-editor-theme";
-
-// Wraps each selected line in the marker, or unwraps it when every line
-// already is. Spaces stay outside the markers so the formatting applies.
-function toggleFormat(text: string, marker: string) {
-  const lines = text.split("\n").map((line) => {
-    const [, lead, body, trail] = line.match(/^(\s*)(.*?)(\s*)$/) ?? ["", "", line, ""];
-    return { lead, body, trail };
-  });
-  const filled = lines.filter((line) => line.body);
-  const unwrap = filled.length > 0 && filled.every(({ body }) =>
-    body.length > marker.length * 2 &&
-    body.startsWith(marker) &&
-    body.endsWith(marker));
-  return lines
-    .map(({ lead, body, trail }) => {
-      if (!body) return lead + trail;
-      const next = unwrap
-        ? body.slice(marker.length, -marker.length)
-        : `${marker}${body}${marker}`;
-      return `${lead}${next}${trail}`;
-    })
-    .join("\n");
-}
 
 export function WritingEditor() {
   const [articles, setArticles] = useState<WritingArticle[]>([]);
@@ -78,18 +46,22 @@ export function WritingEditor() {
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [saveState, setSaveState] = useState("Loading your writing…");
   const [dirty, setDirty] = useState(false);
-  const [uploading, setUploading] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const uploadPending = useRef(false);
   const [editorTheme, setEditorTheme] = useState<EditorTheme | null>(null);
   const selectedRef = useRef<WritingArticle | null>(null);
+  const pendingSaves = useRef(new Map<string, Promise<void>>());
   const saveRef = useRef<(article: WritingArticle) => Promise<void>>(async () => {});
-  const activeText = useRef<{ blockId: string; field: HTMLTextAreaElement } | null>(null);
 
-  useEffect(() => {
-    selectedRef.current = selected;
-  }, [selected]);
+  function selectArticle(article: WritingArticle | null) {
+    selectedRef.current = article;
+    setSelected(article);
+  }
 
   useEffect(() => {
     const saved = window.localStorage.getItem(EDITOR_THEME_STORAGE_KEY);
+    // Read browser-only preferences after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditorTheme(saved === "light" || saved === "dark"
       ? saved
       : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -107,7 +79,7 @@ export function WritingEditor() {
         if (!active) return;
         const next = result.articles || [];
         setArticles(next);
-        setSelected(next[0] || blankArticle());
+        selectArticle(next[0] || blankArticle());
         setSaveState(next.length ? "All changes saved" : "New private draft");
       })
       .catch((error) => {
@@ -123,7 +95,8 @@ export function WritingEditor() {
   }, [dirty, selected]);
 
   function updateSelected(update: (article: WritingArticle) => WritingArticle) {
-    setSelected((current) => current ? update(current) : current);
+    if (!selectedRef.current) return;
+    selectArticle(update(selectedRef.current));
     setDirty(true);
     setSaveState("Unsaved changes");
   }
@@ -138,9 +111,18 @@ export function WritingEditor() {
     });
   }
 
-  async function save(article = selectedRef.current) {
-    if (!article) return;
-    setSaveState("Saving…");
+  function save(article = selectedRef.current) {
+    if (!article) return Promise.resolve();
+    const queue = pendingSaves.current;
+    const pending = (queue.get(article.id) ?? Promise.resolve())
+      .then(() => saveArticle(article))
+      .finally(() => { if (queue.get(article.id) === pending) queue.delete(article.id); });
+    queue.set(article.id, pending);
+    return pending;
+  }
+
+  async function saveArticle(article: WritingArticle) {
+    if (selectedRef.current === article) setSaveState("Saving…");
     try {
       const response = await fetch("/api/writing", {
         method: "POST",
@@ -162,9 +144,8 @@ export function WritingEditor() {
           : [saved, ...current];
         return next.sort((a, b) => b.writtenAt.localeCompare(a.writtenAt));
       });
-      setSelected((current) => current?.id === saved.id
-        ? { ...current, slug: saved.slug, createdAt: saved.createdAt, updatedAt: saved.updatedAt }
-        : current);
+      if (selectedRef.current !== article) return;
+      selectArticle({ ...article, slug: saved.slug, createdAt: saved.createdAt, updatedAt: saved.updatedAt });
       setDirty(false);
       setSaveState(saved.visibility === "public"
         ? "Saved and visible on /writing"
@@ -172,7 +153,7 @@ export function WritingEditor() {
           ? "Saved as unlisted — available by direct link"
           : "Saved as private");
     } catch (error) {
-      setSaveState(error instanceof Error ? error.message : "Could not save");
+      if (selectedRef.current === article) setSaveState(error instanceof Error ? error.message : "Could not save");
     }
   }
 
@@ -181,8 +162,9 @@ export function WritingEditor() {
   });
 
   function chooseArticle(article: WritingArticle) {
+    if (selectedRef.current?.id === article.id) { setMode("edit"); return; }
     if (dirty && selectedRef.current) void save(selectedRef.current);
-    setSelected(article);
+    selectArticle(article);
     setDirty(false);
     setMode("edit");
     setSaveState(article.visibility === "public"
@@ -194,63 +176,16 @@ export function WritingEditor() {
 
   function createArticle() {
     if (dirty && selectedRef.current) void save(selectedRef.current);
-    setSelected(blankArticle());
+    selectArticle(blankArticle());
     setDirty(true);
     setMode("edit");
     setSaveState("New private draft");
   }
 
-  function updateBlock(id: string, update: Partial<WritingBlock>) {
-    updateSelected((article) => ({
-      ...article,
-      blocks: article.blocks.map((block) => block.id === id ? { ...block, ...update } : block),
-    }));
-  }
-
-  function addBlock(type: WritingBlockType) {
-    updateSelected((article) => ({ ...article, blocks: [...article.blocks, blankBlock(type)] }));
-  }
-
-  function removeBlock(id: string) {
-    updateSelected((article) => ({
-      ...article,
-      blocks: article.blocks.length === 1
-        ? [blankBlock()]
-        : article.blocks.filter((block) => block.id !== id),
-    }));
-  }
-
-  function applyFormat(marker: string) {
-    const active = activeText.current;
-    if (!active?.field.isConnected) return;
-    const { blockId, field } = active;
-    const { selectionStart: from, selectionEnd: to, value } = field;
-    const selected = value.slice(from, to);
-    const replacement = selected ? toggleFormat(selected, marker) : marker + marker;
-    field.focus();
-    // insertText keeps the change in the textarea's own undo history.
-    if (!document.execCommand("insertText", false, replacement)) {
-      updateBlock(blockId, { text: value.slice(0, from) + replacement + value.slice(to) });
-    }
-    const caret = from + marker.length;
-    requestAnimationFrame(() => {
-      if (selected) field.setSelectionRange(from, from + replacement.length);
-      else field.setSelectionRange(caret, caret);
-    });
-  }
-
-  function formatShortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
-    const format = textFormats.find((item) => item.key === event.key.toLowerCase());
-    if (!format) return;
-    event.preventDefault();
-    applyFormat(format.marker);
-  }
-
-  async function uploadImage(blockId: string, event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setUploading(blockId);
+  async function uploadImage(file: File) {
+    if (uploadPending.current) return;
+    uploadPending.current = true;
+    setUploading(true);
     setSaveState("Uploading image…");
     try {
       const chunkSize = 1280 * 1024;
@@ -286,19 +221,20 @@ export function WritingEditor() {
       });
       const completed = (await completeResponse.json()) as { url?: string; error?: string };
       if (!completeResponse.ok || !completed.url) throw new Error(completed.error || "Upload failed");
-      updateBlock(blockId, { url: completed.url, alt: file.name.replace(/\.[^.]+$/, "") });
       setSaveState("Image uploaded");
+      return completed.url;
     } catch (error) {
       setSaveState(error instanceof Error ? error.message : "Upload failed");
     } finally {
-      setUploading("");
-      event.target.value = "";
+      uploadPending.current = false;
+      setUploading(false);
     }
   }
 
   async function deleteSelected() {
     const article = selectedRef.current;
     if (!article || !window.confirm(`Delete “${article.title || "Untitled"}”? This cannot be undone.`)) return;
+    await pendingSaves.current.get(article.id);
     const response = await fetch(`/api/writing?id=${encodeURIComponent(article.id)}`, { method: "DELETE" });
     if (!response.ok) {
       setSaveState("Could not delete this piece");
@@ -306,7 +242,7 @@ export function WritingEditor() {
     }
     const next = articles.filter((item) => item.id !== article.id);
     setArticles(next);
-    setSelected(next[0] || blankArticle());
+    selectArticle(next[0] || blankArticle());
     setDirty(false);
     setSaveState("Piece deleted");
   }
@@ -319,24 +255,6 @@ export function WritingEditor() {
           <span>{saveState}</span>
         </div>
         <div className="writing-editor-actions">
-          {mode === "edit" && (
-            <div className="writing-format-buttons" role="group" aria-label="Format selected text">
-              {textFormats.map((format) => (
-                <button
-                  type="button"
-                  className={`writing-format-${format.name}`}
-                  key={format.name}
-                  title={`${format.name} (⌘${format.label})`}
-                  aria-label={format.name}
-                  // Keeps focus, and the selection, in the text being edited.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => applyFormat(format.marker)}
-                >
-                  {format.label}
-                </button>
-              ))}
-            </div>
-          )}
           <button
             type="button"
             onClick={toggleEditorTheme}
@@ -345,7 +263,7 @@ export function WritingEditor() {
             {editorTheme === "dark" ? "light" : "dark"}
           </button>
           <button type="button" aria-pressed={mode === "edit"} onClick={() => setMode("edit")}>edit</button>
-          <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>preview</button>
+          <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")} disabled={uploading}>preview</button>
           <button className="writing-save-button" type="button" onClick={() => void save()} disabled={!selected}>save now</button>
         </div>
       </header>
@@ -354,7 +272,7 @@ export function WritingEditor() {
         <aside className="writing-drafts">
           <div className="writing-drafts-header">
             <strong>writing</strong>
-            <button type="button" onClick={createArticle}>+ new</button>
+            <button type="button" onClick={createArticle} disabled={uploading}>+ new</button>
           </div>
           <p className="writing-privacy-note">
             Public pieces appear on /writing. Unlisted pieces work by direct link. Private pieces are inaccessible.
@@ -365,6 +283,7 @@ export function WritingEditor() {
                 type="button"
                 className={selected?.id === article.id ? "selected" : ""}
                 key={article.id}
+                disabled={uploading}
                 onClick={() => chooseArticle(article)}
               >
                 <span>{article.title || "Untitled"}</span>
@@ -375,12 +294,13 @@ export function WritingEditor() {
         </aside>
 
         <section className="writing-page-stage">
-          {!selected ? null : mode === "preview" ? (
+          {selected && mode === "preview" && (
             <div className="writing-preview-paper">
               <WritingArticleView article={selected} />
             </div>
-          ) : (
-            <div className="writing-paper">
+          )}
+          {selected && (
+            <div className="writing-paper" hidden={mode === "preview"}>
               <input
                 className="writing-title-input"
                 value={selected.title}
@@ -394,10 +314,11 @@ export function WritingEditor() {
                   <input
                     type="datetime-local"
                     value={toDateTimeLocal(selected.writtenAt)}
-                    onChange={(event) => updateSelected((article) => ({
-                      ...article,
-                      writtenAt: new Date(event.target.value).toISOString(),
-                    }))}
+                    onChange={(event) => {
+                      if (!event.target.value) return;
+                      const writtenAt = new Date(event.target.value).toISOString();
+                      updateSelected((article) => ({ ...article, writtenAt }));
+                    }}
                   />
                 </label>
                 <label className="writing-ready-toggle">
@@ -424,65 +345,14 @@ export function WritingEditor() {
                 </label>
               </div>
 
-              <div className="writing-blocks">
-                {selected.blocks.map((block) => (
-                  <div className={`writing-block writing-block-${block.type}`} key={block.id}>
-                    <div className="writing-block-controls">
-                      <select
-                        value={block.type}
-                        onChange={(event) => updateBlock(block.id, { type: event.target.value as WritingBlockType })}
-                        aria-label="Block style"
-                      >
-                        <option value="paragraph">text</option>
-                        <option value="heading">heading</option>
-                        <option value="subheading">subheading</option>
-                        <option value="image">image</option>
-                      </select>
-                      <button type="button" onClick={() => removeBlock(block.id)} aria-label="Remove block">×</button>
-                    </div>
-                    {block.type === "image" ? (
-                      <div className="writing-image-block">
-                        {block.url ? <img src={block.url} alt={block.alt} /> : <div>horizontal image</div>}
-                        <input
-                          value={block.alt}
-                          onChange={(event) => updateBlock(block.id, { alt: event.target.value })}
-                          placeholder="caption / alt text (optional)"
-                          aria-label="Image caption and alt text"
-                        />
-                        <label>
-                          {uploading === block.id ? "uploading…" : block.url ? "replace image" : "upload image"}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp,image/gif"
-                            disabled={Boolean(uploading)}
-                            onChange={(event) => void uploadImage(block.id, event)}
-                          />
-                        </label>
-                      </div>
-                    ) : (
-                      <textarea
-                        value={block.text}
-                        rows={block.type === "paragraph" ? 3 : 1}
-                        onChange={(event) => updateBlock(block.id, { text: event.target.value })}
-                        onFocus={(event) => {
-                          activeText.current = { blockId: block.id, field: event.currentTarget };
-                        }}
-                        onKeyDown={formatShortcut}
-                        placeholder={block.type === "paragraph" ? "Start writing…" : block.type}
-                        aria-label={block.type}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <div className="writing-add-blocks" aria-label="Add content block">
-                <button type="button" onClick={() => addBlock("paragraph")}>+ text</button>
-                <button type="button" onClick={() => addBlock("heading")}>+ heading</button>
-                <button type="button" onClick={() => addBlock("subheading")}>+ subheading</button>
-                <button type="button" onClick={() => addBlock("image")}>+ image</button>
-              </div>
-              <button className="writing-delete" type="button" onClick={() => void deleteSelected()}>delete piece</button>
+              <WritingDocumentEditor
+                key={selected.id}
+                blocks={selected.blocks}
+                onChange={(blocks) => updateSelected((article) => ({ ...article, blocks }))}
+                onUpload={uploadImage}
+                uploading={uploading}
+              />
+              <button className="writing-delete" type="button" disabled={uploading} onClick={() => void deleteSelected()}>delete piece</button>
             </div>
           )}
         </section>

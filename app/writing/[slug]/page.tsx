@@ -16,7 +16,8 @@ export async function generateMetadata({
   const article = await getVisibleWritingArticle((await params).slug);
   if (!article) return { title: "Not found", robots: { index: false, follow: false } };
   const firstParagraph = article.blocks.find((block) => block.type === "paragraph" && block.text.trim());
-  const description = (firstParagraph && plainText(firstParagraph.text).slice(0, 155))
+  const excerpt = firstParagraph && (firstParagraph.runs ? firstParagraph.text : plainText(firstParagraph.text));
+  const description = excerpt?.slice(0, 155)
     || "An essay by Dylan.";
   return {
     title: article.title || "Untitled",

@@ -1090,120 +1090,88 @@ a.video-thumbnail:hover img {
   accent-color: var(--writing-editor-text);
 }
 
-.writing-block {
-  position: relative;
-  margin: 0 0 14px;
-}
-
-.writing-block-controls {
-  display: flex;
-  position: absolute;
-  right: calc(100% + 10px);
-  top: 4px;
-  align-items: center;
-  gap: 3px;
-  opacity: 0;
-  transition: opacity 100ms linear;
-}
-
-.writing-block:hover .writing-block-controls,
-.writing-block:focus-within .writing-block-controls {
-  opacity: 1;
-}
-
-.writing-block-controls select,
-.writing-block-controls button {
-  padding: 2px 3px;
-  border: 0;
-  background: transparent;
-  color: var(--writing-editor-control);
-  cursor: pointer;
-  font-size: 8px;
-}
-
-.writing-block textarea {
-  display: block;
-  width: 100%;
-  min-height: 31px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--writing-editor-input);
-  outline: 0;
-  resize: vertical;
-  font-family: var(--serif);
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.writing-block-heading textarea {
-  font-size: 1.1rem;
-  line-height: 1.35;
-}
-
-.writing-block-subheading textarea {
-  font-style: italic;
-}
-
-.writing-block textarea::placeholder {
-  color: var(--writing-editor-placeholder);
-}
-
-.writing-image-block {
-  display: grid;
-  gap: 7px;
-}
-
-.writing-image-block > div {
-  display: grid;
-  width: 100%;
-  aspect-ratio: 16 / 8;
-  place-items: center;
-  background: var(--writing-editor-image-placeholder);
-  color: var(--writing-editor-control);
-  font-size: 10px;
-}
-
-.writing-image-block img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.writing-image-block > input {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--writing-editor-input);
-  font-family: var(--serif);
-  font-size: 0.9375rem;
-  text-align: center;
-}
-
-.writing-image-block label {
-  width: fit-content;
-  color: var(--writing-editor-muted);
-  cursor: pointer;
-  font-size: 9px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.writing-image-block label input {
-  display: none;
-}
-
-.writing-add-blocks {
+.writing-document-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 28px;
-  padding-top: 12px;
-  border-top: 1px solid var(--writing-editor-rule);
+  gap: 4px;
+  margin-bottom: 1rem;
+  color: var(--writing-editor-muted);
 }
 
-.writing-add-blocks button,
+.writing-document-toolbar button {
+  padding: 3px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.writing-document-toolbar button:is(:hover, [aria-pressed="true"]) {
+  background: var(--writing-editor-rule);
+  color: var(--writing-editor-text);
+}
+
+.writing-document-toolbar .writing-format-bold { font-weight: bold; }
+.writing-document-toolbar .writing-format-italic { font-style: italic; }
+.writing-document-toolbar .writing-format-underline { text-decoration: underline; }
+
+.writing-document {
+  margin-top: 0;
+  color: var(--writing-editor-input);
+  font: 16px / 1.5 var(--serif);
+}
+
+.writing-document .tiptap {
+  min-height: 16rem;
+  outline: none;
+  counter-reset: writing-footnote;
+  overflow-wrap: anywhere;
+}
+
+.writing-document img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem 0;
+}
+
+.writing-document .ProseMirror-selectednode {
+  outline: 2px solid var(--writing-editor-control);
+  outline-offset: 2px;
+}
+
+.writing-footnote-marker {
+  counter-increment: writing-footnote;
+  cursor: pointer;
+}
+
+.writing-footnote-marker::after { content: counter(writing-footnote); }
+
+.writing-footnotes {
+  margin-top: 2rem;
+  border-top: 1px solid currentColor;
+  font-size: 0.9375rem;
+}
+
+.writing-footnotes ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+  white-space: pre-wrap;
+}
+
+.writing-article-body :is(h4, h5, h6),
+.writing-article-body :is(.writing-heading-1, .writing-heading-2, .writing-heading-3),
+.writing-document .tiptap :is(h1, h2, h3) {
+  margin: 1.5rem 0 0.65rem;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1.25;
+  white-space: pre-wrap;
+}
+
+.writing-article-body .writing-heading-1, .writing-document .tiptap h1 { font-size: 1.55rem; }
+.writing-article-body .writing-heading-2, .writing-document .tiptap h2 { font-size: 1.3rem; }
+.writing-article-body .writing-heading-3, .writing-document .tiptap h3 { font-size: 1.15rem; }
+
 .writing-delete {
   padding: 0;
   border: 0;
@@ -1213,10 +1181,7 @@ a.video-thumbnail:hover img {
   font-size: 9px;
 }
 
-.writing-add-blocks button:hover,
-.writing-delete:hover {
-  color: var(--writing-editor-text);
-}
+.writing-delete:hover { color: var(--writing-editor-text); }
 
 .writing-delete {
   margin-top: 70px;
@@ -1229,13 +1194,6 @@ a.video-thumbnail:hover img {
 
   .writing-page-stage {
     padding: 54px 38px 100px;
-  }
-
-  .writing-block-controls {
-    position: static;
-    justify-content: flex-end;
-    margin-bottom: 3px;
-    opacity: 1;
   }
 
   .editor-workspace {
@@ -1381,3 +1339,30 @@ a.video-thumbnail:hover img {
 .comment-form-footer[hidden] { display: none; }
 .comment-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .comment-error { font-size: 0.9375rem; }
+
+.writing-note-form {
+  margin-bottom: 1rem;
+  color: var(--writing-editor-input);
+}
+
+.writing-note-form textarea {
+  display: block;
+  width: 100%;
+  margin: 0.3rem 0;
+  padding: 0.4rem;
+  border: 1px solid var(--writing-editor-rule);
+  font: inherit;
+}
+
+.writing-note-form button {
+  margin-right: 1rem;
+  text-decoration: underline;
+}
+
+.writing-document .tiptap > p:only-child:has(> br.ProseMirror-trailingBreak)::before {
+  content: "Start writing…";
+  float: left;
+  height: 0;
+  color: var(--writing-editor-placeholder);
+  pointer-events: none;
+}
