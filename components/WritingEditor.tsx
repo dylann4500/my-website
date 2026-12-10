@@ -265,6 +265,14 @@ export function WritingEditor() {
           <button type="button" aria-pressed={mode === "edit"} onClick={() => setMode("edit")}>edit</button>
           <button type="button" aria-pressed={mode === "preview"} onClick={() => setMode("preview")} disabled={uploading}>preview</button>
           <button className="writing-save-button" type="button" onClick={() => void save()} disabled={!selected}>save now</button>
+          <button type="button" className="writing-piece-options" popoverTarget="writing-piece-options"
+            aria-label="Piece options" disabled={!selected}>⋯</button>
+          <div id="writing-piece-options" className="writing-piece-menu" popover="auto">
+            <button type="button" disabled={uploading} onClick={(event) => {
+              event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+              void deleteSelected();
+            }}>Delete piece</button>
+          </div>
         </div>
       </header>
 
@@ -352,7 +360,6 @@ export function WritingEditor() {
                 onUpload={uploadImage}
                 uploading={uploading}
               />
-              <button className="writing-delete" type="button" disabled={uploading} onClick={() => void deleteSelected()}>delete piece</button>
             </div>
           )}
         </section>

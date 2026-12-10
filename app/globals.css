@@ -1172,19 +1172,30 @@ a.video-thumbnail:hover img {
 .writing-article-body .writing-heading-2, .writing-document .tiptap h2 { font-size: 1.3rem; }
 .writing-article-body .writing-heading-3, .writing-document .tiptap h3 { font-size: 1.15rem; }
 
-.writing-delete {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--writing-editor-control);
-  cursor: pointer;
-  font-size: 9px;
+.writing-piece-options {
+  anchor-name: --writing-piece-options;
 }
 
-.writing-delete:hover { color: var(--writing-editor-text); }
+.writing-piece-menu {
+  position: fixed;
+  inset: 3.25rem 0.75rem auto auto;
+  position-anchor: --writing-piece-options;
+  top: anchor(bottom, 3.25rem);
+  right: anchor(right, 0.75rem);
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--writing-editor-rule);
+  border-radius: 4px;
+  color: var(--writing-editor-text);
+  background: var(--writing-editor-page);
+}
 
-.writing-delete {
-  margin-top: 70px;
+.writing-editor-actions .writing-piece-menu button {
+  padding: 6px 10px;
+}
+
+.writing-piece-menu button:is(:hover, :focus-visible) {
+  background: var(--writing-editor-rule);
 }
 
 @media (max-width: 920px) {
