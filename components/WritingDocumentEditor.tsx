@@ -89,6 +89,13 @@ export function WritingDocumentEditor({
     immediatelyRender: false,
     editorProps: {
       attributes: { role: "textbox", "aria-multiline": "true", "aria-label": "Article body" },
+      handleKeyDown(_view, event) {
+        if (!editor || event.isComposing || event.altKey || !event.shiftKey ||
+            !(event.metaKey || event.ctrlKey) || event.code !== "Digit8") return false;
+        event.preventDefault();
+        setNoteDraft((current) => current ?? editor.getAttributes("footnote").note ?? "");
+        return true;
+      },
       handlePaste(view, event) {
         const image = Array.from(event.clipboardData?.files ?? []).find((file) => file.type.startsWith("image/"));
         if (!image || !editor || editor.view !== view) return false;
@@ -169,7 +176,9 @@ export function WritingDocumentEditor({
             if (alt !== null) editor.chain().focus().updateAttributes("image", { alt: alt.slice(0, 500) }).run();
           }}>caption</button>
         )}
-        <button type="button" onClick={() => setNoteDraft(editor.getAttributes("footnote").note ?? "")}>{selection?.note ? "edit footnote" : "footnote"}</button>
+        <button type="button" title="Footnote (⌘⇧8 / Ctrl+Shift+8)"
+          aria-keyshortcuts="Meta+Shift+8 Control+Shift+8"
+          onClick={() => setNoteDraft(editor.getAttributes("footnote").note ?? "")}>{selection?.note ? "edit footnote" : "footnote"}</button>
       </div>
       {noteDraft !== null && (
         <form className="writing-note-form" onSubmit={(event) => { event.preventDefault(); saveNote(); }}
