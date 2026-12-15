@@ -30,6 +30,16 @@ const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
+    if (
+      url.hostname === "dylannguyen.xyz" ||
+      url.hostname === "www.dylannguyen.xyz" ||
+      url.hostname === "www.dylnguyen.com"
+    ) {
+      url.protocol = "https:";
+      url.host = "dylnguyen.com";
+      return Response.redirect(url, 308);
+    }
+
     if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/no-limit") {
       url.pathname = "/no-limit.pdf";
       return env.ASSETS.fetch(new Request(url, request));
