@@ -21,8 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(origin),
     title: {
-      default: "Dylan",
-      template: "%s — Dylan",
+      default: "Dylan Nguyen",
+      template: "%s — Dylan Nguyen",
     },
     description:
       "Dylan studies data science and applied mathematics at UC Berkeley.",
