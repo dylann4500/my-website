@@ -2,6 +2,14 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 
+const shareDescription = "hi! i'm dylan.";
+const shareImage = {
+  url: "/og-scribble.png",
+  width: 1200,
+  height: 630,
+  alt: "Dylan’s hand-drawn scribble",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
   const host = requestHeaders.get("host") ?? "localhost:3000";
@@ -18,25 +26,21 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description:
       "Dylan studies data science and applied mathematics at UC Berkeley.",
+    icons: {
+      icon: { url: "/favicon.png", type: "image/png", sizes: "96x96" },
+    },
     openGraph: {
       title: "Dylan",
-      description: "Data science + applied math at UC Berkeley.",
+      description: shareDescription,
       url: origin,
       type: "website",
-      images: [
-        {
-          url: `${origin}/og-sections-v2.png`,
-          width: 1730,
-          height: 909,
-          alt: "Dylan — data science + applied math at UC Berkeley.",
-        },
-      ],
+      images: [shareImage],
     },
     twitter: {
       card: "summary_large_image",
       title: "Dylan",
-      description: "Data science + applied math at UC Berkeley.",
-      images: [`${origin}/og-sections-v2.png`],
+      description: shareDescription,
+      images: [shareImage],
     },
   };
 }
