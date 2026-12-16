@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 
+const siteName = "Dylan Nguyen";
 const shareDescription = "hi! i'm dylan.";
 const shareImage = {
   url: "/og-scribble.png",
@@ -21,8 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(origin),
     title: {
-      default: "Dylan Nguyen",
-      template: "%s — Dylan Nguyen",
+      default: siteName,
+      template: `%s — ${siteName}`,
     },
     description:
       "Dylan studies data science and applied mathematics at UC Berkeley.",
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
       icon: { url: "/favicon.png", type: "image/png", sizes: "96x96" },
     },
     openGraph: {
-      title: "Dylan",
+      title: siteName,
       description: shareDescription,
       url: origin,
       type: "website",
@@ -38,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: "Dylan",
+      title: siteName,
       description: shareDescription,
       images: [shareImage],
     },
