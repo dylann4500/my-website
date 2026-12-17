@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "Dylan studies data science and applied mathematics at UC Berkeley.",
     icons: {
-      icon: { url: "/favicon.png", type: "image/png", sizes: "96x96" },
+      icon: { url: "/favicon.png", type: "image/png", sizes: "192x192" },
     },
     openGraph: {
       title: siteName,
