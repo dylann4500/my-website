@@ -12,7 +12,6 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Site editor",
   robots: { index: false, follow: false },
 };
 

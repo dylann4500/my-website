@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
 import { GalleryViewer } from "@/components/GalleryViewer";
 import { SiteShell } from "@/components/SiteShell";
 import { getPublishedContent } from "@/lib/content-server";
 
 export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "gallery",
-};
 
 export default async function GalleryPage() {
   const { photos } = await getPublishedContent();

@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
 import { SiteShell } from "@/components/SiteShell";
 import { VideosSection } from "@/components/SiteSections";
 import { getPublishedContent } from "@/lib/content-server";
 
 export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "videos",
-};
 
 export default async function VideosPage() {
   const content = await getPublishedContent();

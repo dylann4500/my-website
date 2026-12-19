@@ -6,7 +6,6 @@ import { getPublicWritingSummaries } from "@/lib/writing-server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "writing",
   description: "Essays and notes by Dylan.",
 };
 
