@@ -8,7 +8,7 @@ const shareImage = {
   url: "/og-scribble.png",
   width: 1200,
   height: 630,
-  alt: "Dylan’s hand-drawn scribble",
+  alt: "Pencil sketch of the Matterhorn",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
