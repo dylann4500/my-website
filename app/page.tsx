@@ -14,6 +14,17 @@ export default async function Home() {
   const content = await getPublishedContent();
   return (
     <SiteShell active="me" footer={<SocialLinks content={content} />}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            url: "https://dylnguyen.com/",
+            primaryImageOfPage: "https://dylnguyen.com/star.png",
+          }),
+        }}
+      />
       <MeSection content={content} />
     </SiteShell>
   );

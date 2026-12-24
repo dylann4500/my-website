@@ -5,10 +5,10 @@ import "./globals.css";
 const siteName = "Dylan Nguyen";
 const shareDescription = "hi! i'm dylan.";
 const shareImage = {
-  url: "/og-scribble.png",
+  url: "/og-star.png",
   width: 1200,
   height: 630,
-  alt: "Pencil sketch of the Matterhorn",
+  alt: "A hand-drawn four-pointed star on white",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
