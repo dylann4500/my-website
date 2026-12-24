@@ -1,7 +1,9 @@
-name: Build and deploy website
+name: Check website build
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -9,11 +11,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: website-production
+  group: website-checks
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -33,13 +35,3 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: npx --no-install wrangler d1 migrations apply DB --local --config dist/server/wrangler.json
       - run: npx --no-install wrangler deploy --dry-run --config dist/server/wrangler.json
-      - name: Apply migrations and publish
-        if: vars.CLOUDFLARE_D1_ID != '' && vars.CLOUDFLARE_KV_ID != '' && github.ref == 'refs/heads/main'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
-          npx --no-install wrangler d1 migrations apply DB --remote --config dist/server/wrangler.json
-          npx --no-install wrangler deploy --config dist/server/wrangler.json
