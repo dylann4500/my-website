@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { headers } from "next/headers";
 import { getDb } from "@/db";
 import { siteContent } from "@/db/schema";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getChatGPTUser, requireChatGPTUser } from "@/app/chatgpt-auth";
 import { defaultContent } from "@/lib/content";
 import { ensureContentTable } from "@/lib/content-server";
 
@@ -13,12 +13,29 @@ export type EditorIdentity =
 
 export const EDITOR_COOKIE = "dylan-editor-session";
 
+export function standaloneEditor() {
+  return env.EDITOR_MODE === "standalone";
+}
+
+export async function editorGate(path: string) {
+  const host = (await headers()).get("host")?.split(":")[0];
+  if (!standaloneEditor()) {
+    if (host === "localhost" || host === "127.0.0.1") return { allowed: true, configured: editorPasswordConfigured() };
+    await requireChatGPTUser(path);
+  }
+  const configured = editorPasswordConfigured();
+  return { allowed: configured && await browserHasEditorPasswordSession(), configured };
+}
+
 function isLocalRequest(request: Request) {
   const hostname = new URL(request.url).hostname;
   return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
 export function editorPasswordConfigured() {
+  if (standaloneEditor()) {
+    return Boolean(env.EDITOR_PASSWORD?.length >= 16 && env.EDITOR_SESSION_TOKEN?.length >= 32);
+  }
   return Boolean(env.EDITOR_PASSWORD && env.EDITOR_SESSION_TOKEN);
 }
 
@@ -31,7 +48,7 @@ function cookieValue(cookieHeader: string, name: string) {
 }
 
 export function requestHasEditorPasswordSession(request: Request) {
-  if (isLocalRequest(request) && !editorPasswordConfigured()) return true;
+  if (!standaloneEditor() && isLocalRequest(request) && !editorPasswordConfigured()) return true;
   const value = cookieValue(request.headers.get("cookie") || "", EDITOR_COOKIE);
   return Boolean(
     value &&
@@ -125,6 +142,16 @@ export async function authorizeEditorIdentity(
 export async function authorizeEditor(
   request: Request,
 ): Promise<EditorIdentity> {
+  // The independent Worker has one owner. Never trust client-supplied identity headers there.
+  if (standaloneEditor()) {
+    if (!editorPasswordConfigured()) {
+      return { ok: false, status: 503, message: "Editor credentials are missing." };
+    }
+    if (!requestHasEditorPasswordSession(request)) {
+      return { ok: false, status: 401, message: "Enter the editor password again." };
+    }
+    return { ok: true, email: "site-owner" };
+  }
   const identity = await authorizeEditorIdentity(request);
   if (!identity.ok) return identity;
 

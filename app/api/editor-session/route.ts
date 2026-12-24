@@ -5,15 +5,27 @@ import {
   EDITOR_COOKIE,
   editorPasswordConfigured,
   editorPasswordIsValid,
+  standaloneEditor,
 } from "@/lib/editor-auth";
 
 export async function POST(request: Request) {
-  const identity = await authorizeEditorIdentity(request);
-  if (!identity.ok) {
-    return NextResponse.json(
-      { error: identity.message },
-      { status: identity.status },
-    );
+  if (standaloneEditor()) {
+    const ip = request.headers.get("cf-connecting-ip");
+    if (!ip || !env.EDITOR_LOGIN_LIMIT) {
+      return NextResponse.json({ error: "Login unavailable." }, { status: 503 });
+    }
+    const { success } = await env.EDITOR_LOGIN_LIMIT.limit({ key: ip });
+    if (!success) {
+      return NextResponse.json({ error: "Try again in a minute." }, { status: 429 });
+    }
+  } else {
+    const identity = await authorizeEditorIdentity(request);
+    if (!identity.ok) {
+      return NextResponse.json(
+        { error: identity.message },
+        { status: identity.status },
+      );
+    }
   }
 
   if (!editorPasswordConfigured()) {

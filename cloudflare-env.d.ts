@@ -4,5 +4,7 @@ declare namespace Cloudflare {
     MEDIA: R2Bucket;
     EDITOR_PASSWORD: string;
     EDITOR_SESSION_TOKEN: string;
+    EDITOR_MODE?: "standalone";
+    EDITOR_LOGIN_LIMIT?: RateLimit;
   }
 }

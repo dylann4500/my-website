@@ -34,6 +34,10 @@ const localBindingConfig = {
 };
 
 export default defineConfig(async () => {
+  const databaseId = process.env.CLOUDFLARE_D1_ID;
+  if (databaseId && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(databaseId)) {
+    throw new Error("CLOUDFLARE_D1_ID must be a D1 database UUID");
+  }
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";
@@ -49,10 +53,29 @@ export default defineConfig(async () => {
       : undefined,
     plugins: [
       vinext(),
-      sites(),
+      !databaseId && sites(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
-        config: localBindingConfig,
+        config: databaseId ? {
+          main: "./worker/index.ts",
+          name: "dylnguyen",
+          compatibility_flags: ["nodejs_compat"],
+          compatibility_date: "2026-05-15",
+          vars: { EDITOR_MODE: "standalone" },
+          ratelimits: [{
+            name: "EDITOR_LOGIN_LIMIT",
+            namespace_id: "1001",
+            simple: { limit: 5, period: 60 },
+          }],
+          d1_databases: [{
+            binding: "DB",
+            database_name: "dylnguyen-db",
+            database_id: databaseId,
+            // Wrangler resolves this from the generated dist/server/wrangler.json.
+            migrations_dir: "../../drizzle",
+          }],
+          r2_buckets: [{ binding: "MEDIA", bucket_name: "dylnguyen-media" }],
+        } : localBindingConfig,
       }),
     ],
   };
