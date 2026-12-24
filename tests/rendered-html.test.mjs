@@ -30,6 +30,14 @@ test("serves the portfolio and favicon from the built Worker", async (t) => {
   assert.match(html, /<title>Dylan Nguyen<\/title>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/dylnguyen\.com\/"/);
   assert.match(html, /<link rel="icon" [^>]*favicon\.png/);
+  assert.match(html, /<img src="\/me\.jpg"/);
+  assert.match(html, /<figcaption>\u2190 me<\/figcaption>/);
+  const work = await worker.fetch("/work");
+  assert.equal(work.status, 200);
+  assert.match(await work.text(), /<section[^>]* id="experience"/);
+  const cv = await worker.fetch("/cv", { redirect: "manual" });
+  assert.equal(cv.status, 308);
+  assert.match(cv.headers.get("location"), /\/work$/);
   const icon = await worker.fetch("/favicon.png");
   assert.equal(icon.status, 200);
   assert.ok(Buffer.from(await icon.arrayBuffer()).equals(await readFile("public/favicon.png")));

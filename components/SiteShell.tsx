@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 
 export const sitePages = [
   { id: "me", href: "/" },
-  { id: "cv", href: "/cv" },
+  { id: "work", href: "/work" },
   { id: "writing", href: "/writing" },
   { id: "videos", href: "/videos" },
   { id: "gallery", href: "/gallery" },
@@ -65,7 +65,7 @@ export function SiteShell({
   const Content = onSelect ? "div" : "main";
 
   return (
-    <div className={active === "cv" ? "site site-lowercase" : "site"}>
+    <div className={active === "work" ? "site site-lowercase" : "site"}>
       {backHref ? (
         <p className="back-link">
           <Link href={backHref}>&lt;&lt; back</Link>

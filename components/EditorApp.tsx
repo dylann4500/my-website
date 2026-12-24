@@ -6,7 +6,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { GalleryViewer } from "@/components/GalleryViewer";
 import { SiteShell, sitePages, type SitePageId } from "@/components/SiteShell";
 import {
-  CvSection,
+  WorkSection,
   MeSection,
   SocialLinks,
   VideosSection,
@@ -93,7 +93,8 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
       if (
         parsed.designVersion !== 11 &&
         parsed.designVersion !== 12 &&
-        parsed.designVersion !== 13
+        parsed.designVersion !== 13 &&
+        parsed.designVersion !== 14
       ) {
         window.localStorage.removeItem("portfolio-editor-draft");
         return;
@@ -112,7 +113,7 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
   }
 
   function updateText(
-    key: "name" | "greeting" | "bio" | "portraitUrl" | "email",
+    key: "name" | "greeting" | "bio" | "portraitUrl" | "portraitNote" | "email",
     value: string,
   ) {
     setContent((current) => ({ ...current, [key]: value }));
@@ -147,32 +148,6 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
       }
       return { ...current, projects: sortProjects(current.projects) };
     });
-  }
-
-  function updateFact(index: number, value: string) {
-    setContent((current) => ({
-      ...current,
-      facts: current.facts.map((fact, factIndex) =>
-        factIndex === index ? value : fact,
-      ),
-    }));
-    markChanged();
-  }
-
-  function addFact() {
-    setContent((current) => ({
-      ...current,
-      facts: [...current.facts, "new fun fact"],
-    }));
-    markChanged();
-  }
-
-  function removeFact(index: number) {
-    setContent((current) => ({
-      ...current,
-      facts: current.facts.filter((_, factIndex) => factIndex !== index),
-    }));
-    markChanged();
   }
 
   function updateItem(
@@ -359,8 +334,8 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
           <div className="editor-intro">
             <h1>edit your site.</h1>
             <p>
-              Sections below follow your site&apos;s navigation; work, awards, and
-              projects together make up the cv page. Empty pages stay deliberately quiet.
+              Sections below follow your site&apos;s navigation; experience, awards,
+              and projects together make up the work page. Empty pages stay deliberately quiet.
             </p>
             <p className="editor-guide">
               To link selected words, type{" "}
@@ -383,23 +358,25 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
               label="bio"
               value={content.bio}
               onChange={(value) => updateText("bio", value)}
+              hint="press enter to start a new paragraph"
+              rows={14}
               linkHint
             />
             <TextField
-              label="portrait image url"
+              label="photo url"
               value={content.portraitUrl}
               onChange={(value) => updateText("portraitUrl", value)}
             />
             <div className="upload-row portrait-upload-row">
               <span className="editor-notice">
-                small photo beside your intro; the original file is kept
+                big photo above your bio; the original file is kept
               </span>
               <label className="file-label">
                 {uploading === "portrait"
                   ? "uploading…"
                   : content.portraitUrl
-                  ? "replace portrait"
-                  : "upload portrait"}
+                  ? "replace photo"
+                  : "upload photo"}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
@@ -409,24 +386,16 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
               </label>
             </div>
             <TextField
+              label="note to the right of the photo (<-- becomes an arrow; blank hides it)"
+              value={content.portraitNote}
+              onChange={(value) => updateText("portraitNote", value)}
+            />
+            <TextField
               label="email"
               value={content.email}
               onChange={(value) => updateText("email", value)}
             />
           </EditorSection>
-
-          <RepeatSection title="fun facts" onAdd={addFact}>
-            {content.facts.map((fact, index) => (
-              <RepeatCard key={`fact-${index}`} onRemove={() => removeFact(index)}>
-                <TextField
-                  label={`fact ${index + 1}`}
-                  value={fact}
-                  onChange={(value) => updateFact(index, value)}
-                  linkHint
-                />
-              </RepeatCard>
-            ))}
-          </RepeatSection>
 
           <RepeatSection title="social links" onAdd={() => addItem("socials")}>
             <p className="section-note">
@@ -833,11 +802,15 @@ function TextArea({
   label,
   value,
   onChange,
+  hint,
+  rows,
   linkHint = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  hint?: string;
+  rows?: number;
   linkHint?: boolean;
 }) {
   return (
@@ -845,9 +818,11 @@ function TextArea({
       <label>
         {label}
         <textarea
+          rows={rows}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
+        {hint && <span className="field-hint">{hint}</span>}
         {linkHint && (
           <span className="field-hint">
             link words: [label](https://example.com)
@@ -865,9 +840,9 @@ function PreviewPage({
   page: SitePageId;
   content: SiteContent;
 }) {
-  if (page === "cv") {
+  if (page === "work") {
     return (
-      <CvSection
+      <WorkSection
         experience={content.experience}
         awards={content.awards}
         projects={content.projects}
@@ -901,7 +876,7 @@ function ExperienceEditor({
   onDatesBlur: () => void;
 }) {
   return (
-    <RepeatSection title="work" onAdd={onAdd}>
+    <RepeatSection title="experience" onAdd={onAdd}>
       <p className="section-note">
         Sorted by end date after you leave the date field. Use “Present” for an
         ongoing role.

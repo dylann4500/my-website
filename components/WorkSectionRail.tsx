@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-export type CvSectionId = "work" | "awards" | "projects";
+export type WorkSectionId = "experience" | "awards" | "projects";
 
-export function CvSectionRail({ sections }: { sections: CvSectionId[] }) {
-  const [active, setActive] = useState<CvSectionId>(sections[0]);
+export function WorkSectionRail({ sections }: { sections: WorkSectionId[] }) {
+  const [active, setActive] = useState<WorkSectionId>(sections[0]);
 
   useEffect(() => {
     let frame = 0;
@@ -52,7 +52,7 @@ export function CvSectionRail({ sections }: { sections: CvSectionId[] }) {
   if (sections.length < 2) return null;
 
   return (
-    <nav className="cv-section-rail" aria-label="cv sections">
+    <nav className="work-section-rail" aria-label="work sections">
       {sections.map((section) => (
         <a
           key={section}

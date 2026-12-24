@@ -217,29 +217,42 @@ select:focus-visible,
   font: inherit;
 }
 
-.me {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.25rem;
-}
-
-.me-portrait {
-  display: block;
-  flex: 0 0 auto;
-  width: 10rem;
-  height: auto;
-}
-
-.me-copy {
-  min-width: 0;
-  flex: 1 1 0;
-}
-
-.me-copy > * + * {
+.me > * + * {
   margin-top: 1rem;
 }
 
-.me-copy > p + .bullet-list {
+/* On narrow screens the photo gives up just enough width for its note. */
+.me-photo {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.me-photo img {
+  display: block;
+  min-width: 0;
+  flex: 0 1 27rem;
+  height: auto;
+}
+
+/* Level with the face the note points at. */
+.me-photo figcaption {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+
+.me-photo figcaption::before,
+.me-photo figcaption::after {
+  flex: 34 1 0;
+  content: "";
+}
+
+.me-photo figcaption::after {
+  flex-grow: 66;
+}
+
+.bullet-list {
   margin-top: 0.5rem;
 }
 
@@ -262,15 +275,15 @@ select:focus-visible,
   line-height: 1.35;
 }
 
-.cv-section + .cv-section {
+.work-section + .work-section {
   margin-top: 3rem;
 }
 
-.cv-section {
+.work-section {
   scroll-margin-top: 3rem;
 }
 
-.cv-section-rail {
+.work-section-rail {
   position: fixed;
   z-index: 2;
   top: 50%;
@@ -283,7 +296,7 @@ select:focus-visible,
   text-align: right;
 }
 
-.cv-section-rail a {
+.work-section-rail a {
   display: block;
   min-height: 1.75rem;
   color: #888;
@@ -291,13 +304,13 @@ select:focus-visible,
   transition: color 150ms ease;
 }
 
-.cv-section-rail a:hover,
-.cv-section-rail a[aria-current="location"] {
+.work-section-rail a:hover,
+.work-section-rail a[aria-current="location"] {
   color: var(--ink);
 }
 
 @media (max-width: 56rem) {
-  .cv-section-rail {
+  .work-section-rail {
     position: sticky;
     top: 0;
     display: flex;
@@ -310,13 +323,64 @@ select:focus-visible,
     font-size: 0.875rem;
   }
 
-  .cv-section-rail a {
+  .work-section-rail a {
     min-height: 1.5rem;
   }
 }
 
 .entries > * + * {
   margin-top: 1.75rem;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline > li {
+  display: grid;
+  grid-template-columns: 9.75rem minmax(0, 1fr);
+}
+
+/* One continuous rule, with a dot where each role sits on it. */
+.timeline-entry {
+  position: relative;
+  padding: 0 0 1.25rem 1.25rem;
+  border-left: 1px solid var(--ink);
+}
+
+.timeline > li:last-child > .timeline-entry {
+  padding-bottom: 0;
+}
+
+.timeline-entry::before {
+  position: absolute;
+  top: calc(0.75em - 3.5px);
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+}
+
+.timeline summary {
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+
+.timeline summary::-webkit-details-marker {
+  display: none;
+}
+
+.timeline summary h3::after {
+  content: " [+]";
+}
+
+.timeline details[open] summary h3::after {
+  content: " [-]";
 }
 
 .entry-heading {
@@ -1286,6 +1350,14 @@ a.video-thumbnail:hover img {
 
   .me-portrait {
     width: 8rem;
+  }
+
+  .timeline > li {
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+  }
+
+  .timeline-entry {
+    padding-left: 1rem;
   }
 
   .video {

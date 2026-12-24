@@ -14,13 +14,9 @@ const savedContent = JSON.parse(
 test("moves saved content onto the minimalist homepage copy", () => {
   const content = sanitizeContent(savedContent);
 
-  assert.equal(content.designVersion, 13);
+  assert.equal(content.designVersion, 14);
   assert.equal(content.greeting, "hi! i'm dylan nguyen.");
-  assert.equal(
-    content.bio,
-    "current ds + applied math student at berkeley. presently interested in [fish](https://en.wikipedia.org/wiki/Literature_(card_game)), impressionism, iceland, and ml. fun facts:",
-  );
-  assert.equal(content.portraitUrl, "");
+  assert.equal(content.bio, defaultContent.bio);
   assert.deepEqual(content.socials, [
     { label: "github", url: "https://github.com/dylann4500" },
     { label: "X", url: "https://x.com/dylann4500" },
@@ -36,11 +32,6 @@ test("keeps the rest of the saved content untouched", () => {
   const content = sanitizeContent(savedContent);
 
   assert.equal(content.email, savedContent.email);
-  assert.deepEqual(content.facts, savedContent.facts.map((fact) =>
-    fact === "hit 7.5 mil impressions on my first yt video"
-      ? "hit 8 mil impressions on my first yt video"
-      : fact,
-  ));
   assert.deepEqual(content.experience, savedContent.experience);
   assert.deepEqual(content.awards, savedContent.awards);
   assert.deepEqual(content.projects, savedContent.projects);
@@ -64,16 +55,44 @@ test("content saved from the new editor keeps its edits", () => {
   const edited = {
     ...sanitizeContent(savedContent),
     greeting: "hello!",
-    bio: "a different bio",
+    bio: "first paragraph\n\nsecond paragraph\n\nthird paragraph",
     portraitUrl: "/api/media/portrait.jpg",
+    portraitNote: "",
     socials: [{ label: "instagram", url: "https://www.instagram.com/nnguyen.dylann/" }],
   };
   const content = sanitizeContent(edited);
 
   assert.equal(content.greeting, "hello!");
-  assert.equal(content.bio, "a different bio");
+  assert.equal(content.bio, edited.bio);
   assert.equal(content.portraitUrl, "/api/media/portrait.jpg");
+  assert.equal(content.portraitNote, "");
   assert.deepEqual(content.socials, edited.socials);
+});
+
+test("folds fun facts into the bio and moves to the big photo", () => {
+  const saved = {
+    ...sanitizeContent(savedContent),
+    designVersion: 13,
+    bio: "currently loving fish. some fun facts:",
+    facts: ["plays violin", "types fast"],
+    portraitUrl: "/api/media/old.jpg",
+    portraitNote: undefined,
+  };
+  const content = sanitizeContent(saved);
+
+  assert.equal(
+    content.bio,
+    "currently loving fish. some fun facts: plays violin, types fast.",
+  );
+  assert.equal(content.portraitUrl, "/me.jpg");
+  assert.equal(content.portraitNote, "<-- me");
+  assert.equal("facts" in content, false);
+  // Saving and loading again must not repeat the migration.
+  assert.deepEqual(sanitizeContent(content), content);
+  assert.equal(
+    sanitizeContent({ ...saved, bio: "no facts here.", facts: [] }).bio,
+    "no facts here.",
+  );
 });
 
 test("starter content already uses the minimalist copy", () => {

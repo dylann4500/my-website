@@ -98,17 +98,21 @@ export function MeSection({ content }: { content: SiteContent }) {
   return (
     <div className="me">
       {content.portraitUrl && (
-        <img className="me-portrait" src={content.portraitUrl} alt={content.name} />
+        <figure className="me-photo">
+          <img src={content.portraitUrl} alt={content.name} />
+          {content.portraitNote && (
+            // A typed "<--" becomes one real arrow; the serif's dashes sit too
+            // low to line up with its "<".
+            <figcaption>{content.portraitNote.replace(/<-+/g, "\u2190")}</figcaption>
+          )}
+        </figure>
       )}
-      <div className="me-copy">
-        <h1>{content.greeting}</h1>
-        {content.bio && (
-          <p>
-            <RichText text={content.bio} />
-          </p>
-        )}
-        <BulletList items={content.facts} />
-      </div>
+      <h1>{content.greeting}</h1>
+      {lines(content.bio).map((paragraph, index) => (
+        <p key={index}>
+          <RichText text={paragraph} />
+        </p>
+      ))}
     </div>
   );
 }
@@ -131,7 +135,7 @@ export function SocialLinks({ content }: { content: SiteContent }) {
   ) : null;
 }
 
-export function CvSection({
+export function WorkSection({
   experience,
   awards,
   projects,
@@ -144,21 +148,38 @@ export function CvSection({
   return (
     <>
       {experience.length > 0 && (
-        <section className="cv-section" id="work">
-          <h2 className="section-heading">work</h2>
-          <div className="entries">
-            {experience.map((entry, index) => (
-              <article key={`${entry.organization}-${entry.title}-${index}`}>
-                <EntryHeading as="h3" title={entry.organization} date={entry.period} />
-                {entry.title && <p className="entry-role">{entry.title}</p>}
-                <BulletList items={lines(entry.description)} />
-              </article>
-            ))}
-          </div>
+        <section className="work-section" id="experience">
+          <h2 className="section-heading">experience</h2>
+          <ol className="timeline">
+            {experience.map((entry, index) => {
+              const details = lines(entry.description);
+              const heading = (
+                <>
+                  <h3>{entry.organization}</h3>
+                  {entry.title && <p className="entry-role">{entry.title}</p>}
+                </>
+              );
+              return (
+                <li key={`${entry.organization}-${entry.title}-${index}`}>
+                  <p>{entry.period}</p>
+                  <div className="timeline-entry">
+                    {details.length ? (
+                      <details>
+                        <summary>{heading}</summary>
+                        <BulletList items={details} />
+                      </details>
+                    ) : (
+                      heading
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </section>
       )}
       {awards.length > 0 && (
-        <section className="cv-section" id="awards">
+        <section className="work-section" id="awards">
           <h2 className="section-heading">awards</h2>
           <div className="entries">
             {awards.map((award, index) => (
@@ -181,7 +202,7 @@ export function CvSection({
         </section>
       )}
       {projects.length > 0 && (
-        <section className="cv-section" id="projects">
+        <section className="work-section" id="projects">
           <h2 className="section-heading">projects</h2>
           <ProjectsSection projects={projects} />
         </section>

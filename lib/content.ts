@@ -57,12 +57,12 @@ export type Award = {
 };
 
 export type SiteContent = {
-  designVersion: 13;
+  designVersion: 14;
   name: string;
   greeting: string;
-  bio: string;
-  facts: string[];
+  bio: string; // Each line is its own paragraph.
   portraitUrl: string;
+  portraitNote: string; // Shown to the right of the photo.
   defaultTab: TabId; // Legacy opening tab from the tabbed layout.
   email: string;
   socials: SocialLink[];
@@ -84,19 +84,16 @@ export type SiteContent = {
   education: ResumeEntry[];
 };
 
+// Ships with the site in public/, unlike photos uploaded from the editor.
+const builtInPortrait = "/me.jpg";
+
 export const defaultContent: SiteContent = {
-  "designVersion": 13,
+  "designVersion": 14,
   "name": "Dylan",
   "greeting": "hi! i'm dylan nguyen.",
-  "bio": "current ds + applied math student at berkeley. presently interested in [fish](https://en.wikipedia.org/wiki/Literature_(card_game)), impressionism, iceland, and ml. fun facts:",
-  "facts": [
-    "performed violin for the U.S. Secret Service",
-    "top 0.1% fastest [typists](https://monkeytype.com/profile/dylann4500) worldwide",
-    "hit 8 mil impressions on my first yt video",
-    "ex-#1 nationwide [aristocrat](https://cryptograms.puzzlebaron.com/play.php) solver",
-    "learning some photography on my nikon d610"
-  ],
-  "portraitUrl": "",
+  "bio": "current ds + applied math student at berkeley. presently interested in [fish](https://en.wikipedia.org/wiki/Literature_(card_game)), impressionism, iceland, and ml. fun facts: performed violin for the U.S. Secret Service, top 0.1% fastest [typists](https://monkeytype.com/profile/dylann4500) worldwide, hit 8 mil impressions on my first yt video, ex-#1 nationwide [aristocrat](https://cryptograms.puzzlebaron.com/play.php) solver, learning some photography on my nikon d610.",
+  "portraitUrl": builtInPortrait,
+  "portraitNote": "<-- me",
   "defaultTab": "experience",
   "email": "nguyennalyd3@gmail.com",
   "writingVisible": false,
@@ -522,7 +519,7 @@ const cleanString = (value: unknown, fallback = "") =>
 const cleanUrl = (value: unknown) => {
   const url = cleanString(value).trim();
   if (!url) return "";
-  if (url.startsWith("/api/media/")) return url;
+  if (url === builtInPortrait || url.startsWith("/api/media/")) return url;
   try {
     const parsed = new URL(url);
     return ["http:", "https:"].includes(parsed.protocol) ? parsed.toString() : "";
@@ -602,6 +599,7 @@ export function sanitizeContent(value: unknown): SiteContent {
     value && typeof value === "object"
       ? (value as Partial<Omit<SiteContent, "designVersion">> & {
           designVersion?: number;
+          facts?: unknown;
         })
       : {};
 
@@ -617,15 +615,15 @@ export function sanitizeContent(value: unknown): SiteContent {
     candidate.designVersion !== 10 &&
     candidate.designVersion !== 11 &&
     candidate.designVersion !== 12 &&
-    candidate.designVersion !== 13
+    candidate.designVersion !== 13 &&
+    candidate.designVersion !== 14
   ) {
     return defaultContent;
   }
-  const isVersionTwo = candidate.designVersion === 2;
   const needsProfileUpdate = candidate.designVersion < 6;
   const needsPortfolioContentUpdate = candidate.designVersion < 7;
-  const needsLinkSyntaxUpdate = candidate.designVersion < 8;
   const needsMinimalistUpdate = candidate.designVersion < 13;
+  const needsPhotoUpdate = candidate.designVersion < 14;
 
   const socials = needsProfileUpdate
     ? defaultContent.socials
@@ -703,35 +701,34 @@ export function sanitizeContent(value: unknown): SiteContent {
       }))
     : [];
 
-  const facts = isVersionTwo || needsProfileUpdate || needsLinkSyntaxUpdate
-    ? defaultContent.facts
-    : Array.isArray(candidate.facts)
-    ? candidate.facts
-        .slice(0, 12)
-        .map((fact) => {
-          const text = cleanString(fact);
-          return text === "hit 7.5 mil impressions on my first yt video"
-            ? "hit 8 mil impressions on my first yt video"
-            : text;
-        })
-        .filter(Boolean)
-    : defaultContent.facts;
+  // Fun facts used to be a separate bullet list; they now close the bio.
+  const savedFacts = Array.isArray(candidate.facts)
+    ? candidate.facts.map((fact) => cleanString(fact).trim()).filter(Boolean)
+    : [];
+  const savedBio = cleanString(candidate.bio, defaultContent.bio);
+  const bio = needsMinimalistUpdate
+    ? defaultContent.bio
+    : needsPhotoUpdate && savedFacts.length
+    ? `${savedBio.trimEnd()} ${savedFacts.join(", ")}.`.trim()
+    : savedBio;
 
   const defaultTab = tabIds.includes(candidate.defaultTab as TabId)
     ? (candidate.defaultTab as TabId)
     : defaultContent.defaultTab;
 
   return {
-    designVersion: 13,
+    designVersion: 14,
     name: cleanString(candidate.name, defaultContent.name),
     greeting: needsMinimalistUpdate
       ? defaultContent.greeting
       : cleanString(candidate.greeting, defaultContent.greeting),
-    bio: needsMinimalistUpdate
-      ? defaultContent.bio
-      : cleanString(candidate.bio, defaultContent.bio),
-    facts,
-    portraitUrl: cleanUrl(candidate.portraitUrl),
+    bio,
+    portraitUrl: needsPhotoUpdate
+      ? defaultContent.portraitUrl
+      : cleanUrl(candidate.portraitUrl),
+    portraitNote: needsPhotoUpdate
+      ? defaultContent.portraitNote
+      : cleanString(candidate.portraitNote),
     defaultTab,
     email: needsProfileUpdate
       ? defaultContent.email
