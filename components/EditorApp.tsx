@@ -286,8 +286,8 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
     if (!files.length) return;
     setUploading("photo-batch");
     setState(`Uploading ${files.length} photos…`);
+    const uploaded: Photo[] = [];
     try {
-      const uploaded: Photo[] = [];
       for (const file of files) {
         const url = await uploadEditorImage(file);
         uploaded.push({
@@ -300,15 +300,17 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
           url,
         });
       }
-      setContent((current) => ({
-        ...current,
-        photos: [...current.photos, ...uploaded],
-      }));
-      markChanged();
       setState(`${uploaded.length} photos uploaded — add details, then publish`);
     } catch (error) {
-      setState(error instanceof Error ? error.message : "Upload failed");
+      const reason = error instanceof Error ? error.message : "Upload failed";
+      setState(`${uploaded.length} of ${files.length} uploaded. ${reason}`);
     } finally {
+      if (uploaded.length) {
+        setContent((current) => ({
+          ...current,
+          photos: [...current.photos, ...uploaded],
+        }));
+      }
       setUploading("");
       event.target.value = "";
     }
@@ -620,7 +622,7 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
           <RepeatSection title="gallery" onAdd={() => addItem("photos")}>
             {mediaBytes !== null && (
               <p role="status">
-                Images: {Math.ceil(mediaBytes / 1_000_000)} / 1,000 MB used · 25 MiB per file.
+                Images: {Math.ceil(mediaBytes / 1_000_000)} / 950 MB upload budget used · 25 MiB per file.
                 {mediaBytes >= 800_000_000 && " Storage is nearly full. Resize large photos before uploading."}
               </p>
             )}
