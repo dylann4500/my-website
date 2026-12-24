@@ -1,5 +1,7 @@
 "use client";
 
+import { uploadEditorImage } from "@/lib/upload-image";
+
 import {
   useEffect,
   useRef,
@@ -188,41 +190,9 @@ export function WritingEditor() {
     setUploading(true);
     setSaveState("Uploading image…");
     try {
-      const chunkSize = 1280 * 1024;
-      const parts = Math.ceil(file.size / chunkSize);
-      const createResponse = await fetch("/api/media?action=create", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ contentType: file.type, fileName: file.name, size: file.size, parts }),
-      });
-      const created = (await createResponse.json()) as { key?: string; uploadId?: string; error?: string };
-      if (!createResponse.ok || !created.key || !created.uploadId) {
-        throw new Error(created.error || "Upload could not be started");
-      }
-      for (let index = 0; index < parts; index += 1) {
-        const response = await fetch(`/api/media?uploadId=${encodeURIComponent(created.uploadId)}&part=${index + 1}`, {
-          method: "PUT",
-          headers: { "content-type": "application/octet-stream" },
-          body: file.slice(index * chunkSize, Math.min(file.size, (index + 1) * chunkSize)),
-        });
-        if (!response.ok) throw new Error("An upload piece failed");
-      }
-      const completeResponse = await fetch("/api/media?action=complete", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          key: created.key,
-          uploadId: created.uploadId,
-          contentType: file.type,
-          fileName: file.name,
-          size: file.size,
-          parts,
-        }),
-      });
-      const completed = (await completeResponse.json()) as { url?: string; error?: string };
-      if (!completeResponse.ok || !completed.url) throw new Error(completed.error || "Upload failed");
+      const url = await uploadEditorImage(file);
       setSaveState("Image uploaded");
-      return completed.url;
+      return url;
     } catch (error) {
       setSaveState(error instanceof Error ? error.message : "Upload failed");
     } finally {

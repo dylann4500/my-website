@@ -1,3 +1,4 @@
+import { getImage } from "@/lib/media-kv";
 import { env } from "cloudflare:workers";
 
 type UploadManifest = {
@@ -16,6 +17,7 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
 
+  if (env.MEDIA_KV) return getImage(env.MEDIA_KV, key);
   const object = await env.MEDIA.get(key);
   if (!object) return new Response("Not found", { status: 404 });
 

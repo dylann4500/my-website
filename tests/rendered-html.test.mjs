@@ -58,4 +58,27 @@ test("standalone editor requires the password and a session", { skip: !standalon
   const articles = await worker.fetch("/api/writing", { headers: { cookie } });
   assert.equal(articles.status, 200);
   assert.deepEqual((await articles.json()).articles, []);
+
+  // One KV value per upload. Verify the authenticated API and the public URL
+  // the gallery and writing editor share, including content type and caching.
+  const upload = (body, type, session) => worker.fetch("/api/media?action=upload", {
+    method: "PUT",
+    headers: { "Content-Type": type, cookie: session, "Content-Length": String(body?.length ?? 0) },
+    body,
+  });
+  const picture = await readFile("public/favicon.png");
+  assert.equal((await upload(null, "image/png", "")).status, 401);
+  assert.equal((await upload(null, "text/html", cookie)).status, 415);
+  const saved = await upload(picture, "image/png", cookie);
+  assert.equal(saved.status, 201);
+  const { url } = await saved.json();
+  const image = await worker.fetch(url);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.match(image.headers.get("cache-control"), /immutable/);
+  assert.ok(Buffer.from(await image.arrayBuffer()).equals(picture));
+  assert.equal((await worker.fetch("/api/media")).status, 401);
+  const stats = await worker.fetch("/api/media", { headers: { cookie } });
+  assert.equal((await stats.json()).bytes, picture.length);
+  assert.equal((await worker.fetch("/api/media/absent.jpg")).status, 404);
 });

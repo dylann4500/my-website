@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
+      CLOUDFLARE_KV_ID: ${{ vars.CLOUDFLARE_KV_ID || '11111111111111111111111111111111' }}
       CLOUDFLARE_D1_ID: ${{ vars.CLOUDFLARE_D1_ID || '11111111-1111-4111-8111-111111111111' }}
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +34,7 @@ jobs:
       - run: npx --no-install wrangler d1 migrations apply DB --local --config dist/server/wrangler.json
       - run: npx --no-install wrangler deploy --dry-run --config dist/server/wrangler.json
       - name: Apply migrations and publish
-        if: vars.CLOUDFLARE_D1_ID != '' && github.ref == 'refs/heads/main'
+        if: vars.CLOUDFLARE_D1_ID != '' && vars.CLOUDFLARE_KV_ID != '' && github.ref == 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

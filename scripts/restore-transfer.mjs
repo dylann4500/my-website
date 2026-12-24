@@ -9,10 +9,11 @@ assert.ok(["--local", "--remote"].includes(target), "Select --local or --remote 
 const config = "dist/server/wrangler.json";
 const bindings = JSON.parse(await readFile(config, "utf8"));
 const database = bindings.d1_databases.find(d => d.binding === "DB");
-const bucket = bindings.r2_buckets.find(b => b.binding === "MEDIA");
-assert.ok(bindings.vars?.EDITOR_MODE === "standalone" && database && bucket, "Build the independent Worker first");
+const namespace = bindings.kv_namespaces.find(k => k.binding === "MEDIA_KV");
+assert.ok(bindings.vars?.EDITOR_MODE === "standalone" && database && namespace, "Build the independent Worker first");
 if (target === "--remote") {
   assert.equal(database.database_id, process.env.CLOUDFLARE_D1_ID);
+  assert.equal(namespace.id, process.env.CLOUDFLARE_KV_ID);
   assert.notEqual(database.database_id, "11111111-1111-4111-8111-111111111111");
 }
 
@@ -33,17 +34,34 @@ assert.equal(sql.trim().split("\nINSERT INTO ").length, 1 + articles.length + co
 for (const { key, type, bytes } of media) {
   assert.match(key, /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/);
   assert.match(type, /^image\/(png|jpeg|gif|webp)$/);
+  assert.ok(bytes > 0 && bytes <= 25 * 1024 * 1024);
   assert.equal((await stat(dir + "/media/" + key)).size, bytes);
 }
 const counts = () => JSON.parse(wrangler("d1", "execute", "DB", "--json", "--command",
   "SELECT (SELECT COUNT(*) FROM site_content) AS records, (SELECT COUNT(*) FROM writing_articles) AS articles, (SELECT COUNT(*) FROM writing_comments) AS comments;"))[0].results[0];
 wrangler("d1", "migrations", "apply", "DB");
 const before = counts();
-assert.ok(before.records === 0 && before.articles === 0 && before.comments === 0, "Import requires an empty D1 database");
-for (const { key, type } of media) {
-  wrangler("r2", "object", "put", bucket.bucket_name + "/" + key, "--file", dir + "/media/" + key, "--content-type", type);
+const mediaOnly = process.argv.includes("--media-only");
+if (mediaOnly) {
+  assert.ok(before.records === 1 && before.articles === articles.length && before.comments === comments.length,
+    "Expected the seeded database");
+} else {
+  assert.ok(before.records === 0 && before.articles === 0 && before.comments === 0, "Import requires an empty D1 database");
 }
-wrangler("d1", "execute", "DB", "--file", dir + "/seed.sql");
+let transferred = 0;
+const existing = JSON.parse(wrangler("kv", "key", "list", "--binding", "MEDIA_KV"));
+const stored = new Map(existing.map(k => [k.name, k.metadata]));
+for (const { key, type, bytes } of media) {
+  if (stored.has(key)) {
+    const prior = stored.get(key);
+    assert.ok(prior?.bytes === bytes && prior.type === type, "Conflicting media in the target namespace");
+    continue;
+  }
+  wrangler("kv", "key", "put", key, "--binding", "MEDIA_KV", "--path", dir + "/media/" + key,
+    "--metadata", JSON.stringify({ type, bytes }));
+  console.log("Transferred image", ++transferred, "of", media.length);
+}
+if (!mediaOnly) wrangler("d1", "execute", "DB", "--file", dir + "/seed.sql");
 const after = counts();
 assert.ok(after.records === 1 && after.articles === articles.length && after.comments === comments.length);
-console.log("Verified restored rows", after, "and uploaded", media.length, "objects.");
+console.log("Verified restored rows", after, "and checked", media.length, "images.");

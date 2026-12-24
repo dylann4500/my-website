@@ -35,6 +35,10 @@ const localBindingConfig = {
 
 export default defineConfig(async () => {
   const databaseId = process.env.CLOUDFLARE_D1_ID;
+  const mediaId = process.env.CLOUDFLARE_KV_ID;
+  if (databaseId && !/^[a-f0-9]{32}$/i.test(mediaId ?? "")) {
+    throw new Error("Set CLOUDFLARE_KV_ID to the media namespace ID");
+  }
   if (databaseId && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(databaseId)) {
     throw new Error("CLOUDFLARE_D1_ID must be a D1 database UUID");
   }
@@ -74,7 +78,7 @@ export default defineConfig(async () => {
             // Wrangler resolves this from the generated dist/server/wrangler.json.
             migrations_dir: "../../drizzle",
           }],
-          r2_buckets: [{ binding: "MEDIA", bucket_name: "dylnguyen-media" }],
+          kv_namespaces: [{ binding: "MEDIA_KV", id: mediaId! }],
         } : localBindingConfig,
       }),
     ],

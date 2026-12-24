@@ -1,5 +1,7 @@
 "use client";
 
+import { uploadEditorImage } from "@/lib/upload-image";
+
 import { useEffect, useState, type ChangeEvent } from "react";
 import { GalleryViewer } from "@/components/GalleryViewer";
 import { SiteShell, sitePages, type SitePageId } from "@/components/SiteShell";
@@ -69,6 +71,17 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
   const [state, setState] = useState("All published changes are live");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState("");
+
+  const [mediaBytes, setMediaBytes] = useState<number | null>(null);
+  useEffect(() => {
+    if (uploading) return;
+    const controller = new AbortController();
+    fetch("/api/media", { signal: controller.signal, cache: "no-store" })
+      .then(response => response.status === 200 ? response.json() as Promise<{ bytes: number }> : null)
+      .then(usage => { if (typeof usage?.bytes === "number") setMediaBytes(usage.bytes); })
+      .catch(() => {}); // A quota check should never block editing.
+    return () => controller.abort();
+  }, [uploading]);
 
   useEffect(() => {
     const draft = window.localStorage.getItem("portfolio-editor-draft");
@@ -234,76 +247,13 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
     window.location.reload();
   }
 
-  async function uploadImage(file: File) {
-    const chunkSize = 1280 * 1024;
-    const parts = Math.ceil(file.size / chunkSize);
-    const createResponse = await fetch("/api/media?action=create", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        contentType: file.type,
-        fileName: file.name,
-        size: file.size,
-        parts,
-      }),
-    });
-    const created = (await createResponse.json()) as {
-      key?: string;
-      uploadId?: string;
-      error?: string;
-    };
-    if (!createResponse.ok || !created.key || !created.uploadId) {
-      throw new Error(created.error || "Upload could not be started.");
-    }
-
-    for (let index = 0; index < parts; index += 1) {
-      const chunk = file.slice(
-        index * chunkSize,
-        Math.min(file.size, (index + 1) * chunkSize),
-      );
-      const partResponse = await fetch(
-        `/api/media?uploadId=${encodeURIComponent(created.uploadId)}&part=${index + 1}`,
-        {
-          method: "PUT",
-          headers: { "content-type": "application/octet-stream" },
-          body: chunk,
-        },
-      );
-      if (!partResponse.ok) {
-        const result = (await partResponse.json()) as { error?: string };
-        throw new Error(result.error || "An upload piece failed.");
-      }
-    }
-
-    const completeResponse = await fetch("/api/media?action=complete", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        key: created.key,
-        uploadId: created.uploadId,
-        contentType: file.type,
-        fileName: file.name,
-        size: file.size,
-        parts,
-      }),
-    });
-    const completed = (await completeResponse.json()) as {
-      url?: string;
-      error?: string;
-    };
-    if (!completeResponse.ok || !completed.url) {
-      throw new Error(completed.error || "Upload could not be completed.");
-    }
-    return completed.url;
-  }
-
   async function uploadPortrait(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     setUploading("portrait");
     setState("Uploading portrait…");
     try {
-      const url = await uploadImage(file);
+      const url = await uploadEditorImage(file);
       updateText("portraitUrl", url);
       setState("Portrait uploaded — publish to make it live");
     } catch (error) {
@@ -320,7 +270,7 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
     setUploading(`photo-${index}`);
     setState("Uploading image…");
     try {
-      const url = await uploadImage(file);
+      const url = await uploadEditorImage(file);
       updateItem("photos", index, "url", url);
       setState("Image uploaded — publish to make it live");
     } catch (error) {
@@ -339,7 +289,7 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
     try {
       const uploaded: Photo[] = [];
       for (const file of files) {
-        const url = await uploadImage(file);
+        const url = await uploadEditorImage(file);
         uploaded.push({
           title: file.name
             .replace(/\.[^.]+$/, "")
@@ -668,6 +618,12 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
           </EditorSection>
 
           <RepeatSection title="gallery" onAdd={() => addItem("photos")}>
+            {mediaBytes !== null && (
+              <p role="status">
+                Images: {Math.ceil(mediaBytes / 1_000_000)} / 1,000 MB used · 25 MiB per file.
+                {mediaBytes >= 800_000_000 && " Storage is nearly full. Resize large photos before uploading."}
+              </p>
+            )}
             <div className="gallery-batch-row">
               <p className="section-note">
                 Visitors see one random photo at a time, captioned with its

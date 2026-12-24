@@ -1,3 +1,4 @@
+import { imageStorage, putImage } from "@/lib/media-kv";
 import { env } from "cloudflare:workers";
 import { authorizeEditor } from "@/lib/editor-auth";
 
@@ -23,6 +24,14 @@ function safeExtension(fileName: string) {
   return /^[a-z0-9]{1,8}$/.test(extension) ? extension : "jpg";
 }
 
+export async function GET(request: Request) {
+  const auth = await authorizeEditor(request);
+  if (!auth.ok) return Response.json({ error: auth.message }, { status: auth.status });
+  if (!env.MEDIA_KV) return new Response(null, { status: 204 });
+  const bytes = await imageStorage(env.MEDIA_KV);
+  return Response.json({ bytes }, { headers: { "cache-control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   try {
     const auth = await authorizeEditor(request);
@@ -34,6 +43,11 @@ export async function POST(request: Request) {
     }
 
     const action = new URL(request.url).searchParams.get("action");
+    if (env.MEDIA_KV) {
+      // Only the original Sites deployment needs a multi-request upload.
+      if (action === "create") return Response.json({ direct: true });
+      return Response.json({ error: "Unknown upload action." }, { status: 400 });
+    }
     const payload = (await request.json()) as {
       contentType?: string;
       fileName?: string;
@@ -150,6 +164,7 @@ export async function PUT(request: Request) {
       );
     }
 
+    if (env.MEDIA_KV) return await putImage(env.MEDIA_KV, request);
     const params = new URL(request.url).searchParams;
     const uploadId = params.get("uploadId") || "";
     const part = Number(params.get("part") || 0);
