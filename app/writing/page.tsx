@@ -14,7 +14,7 @@ export default async function WritingPage() {
   return (
     <SiteShell active="writing" heading="writing">
       <p className="writing-intro">
-        i write here every day, albeit privately. below are the articles i (currently) want to share!
+        a list of (currently) public, sporadic brain dumps.
       </p>
       <WritingList articles={articles} />
     </SiteShell>
