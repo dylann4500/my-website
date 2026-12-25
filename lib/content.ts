@@ -57,7 +57,7 @@ export type Award = {
 };
 
 export type SiteContent = {
-  designVersion: 14;
+  designVersion: 15;
   name: string;
   greeting: string;
   bio: string; // Each line is its own paragraph.
@@ -87,8 +87,15 @@ export type SiteContent = {
 // Ships with the site in public/, unlike photos uploaded from the editor.
 const builtInPortrait = "/me.jpg";
 
+const currentExperience: ResumeEntry = {
+  title: "exploring",
+  organization: "?",
+  period: "Present",
+  description: "",
+};
+
 export const defaultContent: SiteContent = {
-  "designVersion": 14,
+  "designVersion": 15,
   "name": "Dylan",
   "greeting": "hi! i'm dylan nguyen.",
   "bio": "current ds + applied math student at berkeley. presently interested in [fish](https://en.wikipedia.org/wiki/Literature_(card_game)), impressionism, iceland, and ml. fun facts: performed violin for the U.S. Secret Service, top 0.1% fastest [typists](https://monkeytype.com/profile/dylann4500) worldwide, hit 8 mil impressions on my first yt video, ex-#1 nationwide [aristocrat](https://cryptograms.puzzlebaron.com/play.php) solver, learning some photography on my nikon d610.",
@@ -415,6 +422,7 @@ export const defaultContent: SiteContent = {
     }
   ],
   "experience": [
+    currentExperience,
     {
       "title": "Researcher",
       "organization": "Aalto University, Finland",
@@ -426,12 +434,6 @@ export const defaultContent: SiteContent = {
       "organization": "Quarantet",
       "period": "Dec 2022 – Mar 2026",
       "description": "Invited by and performed for the U.S. Secret Service, U.S. congressmen, Richard Nixon Foundation, Yorba Linda Chamber of Commerce, city mayor.\nLed 13-musician chamber ensemble in 50+ community concerts for local nursing homes, preschools, libraries, and hospitals. "
-    },
-    {
-      "title": "Founder",
-      "organization": "Vocalis",
-      "period": "Nov 2024 – Jan 2026",
-      "description": "Built a GenAI-powered augmentative alternative communication (AAC) platform allowing nonverbal and deaf individuals to communicate; 2–5x faster communication rates compared to leading AAC market solutions.\nReceived $5,000+ funding from Samsung; awards won from Solve for Tomorrow Contest and Diamond Challenge; won 30 gaming chairs for my CS class."
     },
     {
       "title": "Payload Technologies Intern",
@@ -616,7 +618,8 @@ export function sanitizeContent(value: unknown): SiteContent {
     candidate.designVersion !== 11 &&
     candidate.designVersion !== 12 &&
     candidate.designVersion !== 13 &&
-    candidate.designVersion !== 14
+    candidate.designVersion !== 14 &&
+    candidate.designVersion !== 15
   ) {
     return defaultContent;
   }
@@ -624,6 +627,7 @@ export function sanitizeContent(value: unknown): SiteContent {
   const needsPortfolioContentUpdate = candidate.designVersion < 7;
   const needsMinimalistUpdate = candidate.designVersion < 13;
   const needsPhotoUpdate = candidate.designVersion < 14;
+  const needsExperienceUpdate = candidate.designVersion < 15;
 
   const socials = needsProfileUpdate
     ? defaultContent.socials
@@ -692,6 +696,20 @@ export function sanitizeContent(value: unknown): SiteContent {
         }))
       : [];
 
+  // Version 15 drops Vocalis from experience and leads with what's next.
+  const savedExperience = cleanEntries(candidate.experience);
+  const experience = needsExperienceUpdate
+    ? [
+        currentExperience,
+        ...savedExperience.filter(
+          (entry) =>
+            !["vocalis", currentExperience.organization].includes(
+              entry.organization.trim().toLowerCase(),
+            ),
+        ),
+      ]
+    : savedExperience;
+
   const awards = Array.isArray(candidate.awards)
     ? candidate.awards.slice(0, 30).map((item) => ({
         title: cleanString(item?.title),
@@ -717,7 +735,7 @@ export function sanitizeContent(value: unknown): SiteContent {
     : defaultContent.defaultTab;
 
   return {
-    designVersion: 14,
+    designVersion: 15,
     name: cleanString(candidate.name, defaultContent.name),
     greeting: needsMinimalistUpdate
       ? defaultContent.greeting
@@ -740,7 +758,7 @@ export function sanitizeContent(value: unknown): SiteContent {
     experience: sortExperienceEntries(
       needsPortfolioContentUpdate
         ? defaultContent.experience
-        : cleanEntries(candidate.experience),
+        : experience,
     ),
     awards: sortAwards(
       needsPortfolioContentUpdate ? defaultContent.awards : awards,

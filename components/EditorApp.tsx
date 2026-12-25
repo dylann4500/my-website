@@ -94,7 +94,8 @@ export function EditorApp({ initialContent }: { initialContent: SiteContent }) {
         parsed.designVersion !== 11 &&
         parsed.designVersion !== 12 &&
         parsed.designVersion !== 13 &&
-        parsed.designVersion !== 14
+        parsed.designVersion !== 14 &&
+        parsed.designVersion !== 15
       ) {
         window.localStorage.removeItem("portfolio-editor-draft");
         return;
