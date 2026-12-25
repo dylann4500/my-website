@@ -343,11 +343,21 @@ select:focus-visible,
   grid-template-columns: 9.75rem minmax(0, 1fr);
 }
 
-/* One continuous rule, with a dot where each role sits on it. */
+/* A dot for each role, joined by a rule that starts and ends on a dot. */
 .timeline-entry {
+  --dot-center: 0.75em;
   position: relative;
   padding: 0 0 1.25rem 1.25rem;
-  border-left: 1px solid var(--ink);
+}
+
+.timeline > li:not(:last-child) > .timeline-entry::after {
+  position: absolute;
+  top: var(--dot-center);
+  bottom: calc(-1 * var(--dot-center));
+  left: 0;
+  width: 1px;
+  background: var(--ink);
+  content: "";
 }
 
 .timeline > li:last-child > .timeline-entry {
@@ -356,8 +366,8 @@ select:focus-visible,
 
 .timeline-entry::before {
   position: absolute;
-  top: calc(0.75em - 3.5px);
-  left: -4px;
+  top: calc(var(--dot-center) - 3.5px);
+  left: -3px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
